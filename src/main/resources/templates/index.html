@@ -2,7 +2,7 @@
 <html lang="uk" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-<!--    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">-->
+    <!--    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">-->
     <title>Конвертер бойових звітів</title>
     <link rel="icon" type="image/png" href="/favicon.png">
     <link th:replace="~{fragments :: sidebar-css}">
@@ -417,7 +417,17 @@
             textarea { height: 300px; }
         }
 
+        /* ===== ІСТОРІЯ ДІЙ ===== */
+        .history-panel { margin-top: 10px; border: 1px solid var(--border-color); border-radius: 5px; padding: 15px; background: var(--bg-json-panel); }
+        .history-panel h3 { margin: 0 0 10px; color: var(--text-secondary); }
+        .history-list { max-height: 400px; overflow-y: auto; font-size: 13px; }
+        .history-day { margin-bottom: 6px; }
+        .history-day summary { cursor: pointer; font-weight: bold; padding: 6px 10px; border-radius: 4px; background: var(--bg-params); }
+        .history-item { display: flex; gap: 12px; padding: 5px 10px; border-bottom: 1px solid var(--border-color); overflow-wrap: anywhere; }
+        .history-time { color: var(--text-muted); font-family: 'Consolas', monospace; white-space: nowrap; }
+
         @media print {
+            .history-panel { display: none !important; }
             .sidebar, .toolbar, .params-bar, .additional-bar, .actions-bar,
             .status, .no-print, .file-button, .btn, .btn-print {
                 display: none !important;
@@ -528,6 +538,11 @@
                 </div>
             </div>
 
+            <div class="history-panel">
+                <h3>🕘 Історія дій</h3>
+                <div class="history-list" id="historyList"></div>
+            </div>
+
             <div class="footer">
                 by Serhii Kushnir
             </div>
@@ -561,6 +576,76 @@
                 let lastRequest = null;
                 let currentFilename = 'combat_report';
                 let lastRecordNumber = null; // НОВА ЗМІННА ДЛЯ ЗБЕРІГАННЯ НОМЕРА ЗАПИСУ
+
+                // ===== ІСТОРІЯ ДІЙ (тільки додавання, без видалення) =====
+                const HISTORY_KEY = 'combatReportHistory';
+                const historyList = document.getElementById('historyList');
+                const openDays = new Map(); // які дні розгорнув/згорнув користувач
+
+                function readHistory() {
+                    const items = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+                    if (!Array.isArray(items)) throw new Error('пошкоджені дані історії');
+                    return items;
+                }
+
+                function addHistory(action, details = '') {
+                    try {
+                        const items = readHistory();
+                        items.push({ time: new Date().toISOString(), action: action, details: details });
+                        localStorage.setItem(HISTORY_KEY, JSON.stringify(items));
+                        renderHistory();
+                    } catch (e) {
+                        // Нічого не перезаписуємо, щоб не втратити попередні записи
+                        console.error('History error:', e);
+                        setStatus('⚠️ Дію виконано, але не записано в історію: ' + e.message, true);
+                    }
+                }
+
+                function element(tag, className, text) {
+                    const el = document.createElement(tag);
+                    el.className = className;
+                    if (text) el.textContent = text;
+                    return el;
+                }
+
+                function renderHistory() {
+                    let items;
+                    try {
+                        items = readHistory();
+                    } catch (e) {
+                        historyList.textContent = '⚠️ Не вдалося прочитати історію: ' + e.message;
+                        return;
+                    }
+                    historyList.textContent = items.length ? '' : 'Дій ще не було.';
+
+                    // Групування по днях (місцевий час), нові зверху
+                    const days = new Map();
+                    for (let i = items.length - 1; i >= 0; i--) {
+                        const date = new Date(items[i].time);
+                        const day = date.toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric' });
+                        if (!days.has(day)) days.set(day, []);
+                        days.get(day).push({ ...items[i], date: date });
+                    }
+
+                    const today = new Date().toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric' });
+                    days.forEach((entries, day) => {
+                        const group = element('details', 'history-day');
+                        group.open = openDays.has(day) ? openDays.get(day) : day === today;
+                        const title = element('summary', '', (day === today ? 'Сьогодні, ' : '') + day + ' (дій: ' + entries.length + ')');
+                        title.addEventListener('click', () => openDays.set(day, !group.open));
+                        group.appendChild(title);
+                        entries.forEach(entry => {
+                            const row = element('div', 'history-item');
+                            row.appendChild(element('span', 'history-time', entry.date.toLocaleTimeString('uk-UA')));
+                            row.appendChild(element('span', '', entry.action + (entry.details ? ' — ' + entry.details : '')));
+                            group.appendChild(row);
+                        });
+                        historyList.appendChild(group);
+                    });
+                }
+
+                // Оновлення, якщо дію виконано в іншій вкладці
+                window.addEventListener('storage', (e) => { if (e.key === HISTORY_KEY) renderHistory(); });
 
                 function setStatus(message, isError = false) {
                     statusDiv.innerHTML = message;
@@ -685,6 +770,7 @@
                             jsonInput.value = content;
                             setStatus('✅ JSON завантажено з файлу: ' + file.name);
                             autoFillFromJson(content);
+                            addHistory('📂 Завантажено JSON', file.name);
                         };
                         reader.readAsText(file, 'UTF-8');
                         fileInput.value = '';
@@ -842,6 +928,8 @@
                         saveFlightBtn.disabled = false;
                         saveFlightBtn.textContent = '💾 В журнал БпАК';
 
+                        addHistory('🔄 Конвертація', filename + ', формат ' + requestBody.format + ', ' + requestBody.pilot + ', район: ' + requestBody.explosionArea);
+
                         setStatus('✅ Конвертація виконана успішно! (' + currentReportText.split('\n').length + ' рядків)');
                     } catch (error) {
                         setStatus('❌ Помилка мережі: ' + error.message, true);
@@ -860,10 +948,12 @@
                     try {
                         await navigator.clipboard.writeText(reportOutput.value);
                         setStatus('✅ Скопійовано в буфер обміну!');
+                        addHistory('📋 Копіювання звіту', currentFilename);
                     } catch (err) {
                         reportOutput.select();
                         document.execCommand('copy');
                         setStatus('✅ Скопійовано в буфер обміну!');
+                        addHistory('📋 Копіювання звіту', currentFilename);
                     }
                 });
 
@@ -885,6 +975,7 @@
                         saveFlightBtn.disabled = true;
                         saveFlightBtn.textContent = '💾 В журнал БпАК';
                         setStatus('✅ Всі поля очищено.');
+                        addHistory('🗑 Очищення полів');
                     }
                 });
 
@@ -930,6 +1021,7 @@
                     }
                     const success = await downloadFile('/save/txt', baseFilename + '.txt', currentReportText);
                     setStatus(success ? '✅ TXT звіт збережено!' : '❌ Помилка збереження TXT', !success);
+                    if (success) addHistory('📄 Збережено TXT', baseFilename + '.txt');
                 });
 
                 // ===== ЗБЕРЕГТИ DOCX =====
@@ -944,6 +1036,7 @@
                     }
                     const success = await downloadFile('/save/docx', baseFilename + '.docx', currentReportText);
                     setStatus(success ? '✅ DOCX звіт збережено!' : '❌ Помилка збереження DOCX', !success);
+                    if (success) addHistory('📝 Збережено DOCX', baseFilename + '.docx');
                 });
 
                 // ===== ЗБЕРЕГТИ В ЖУРНАЛ БпАК =====
@@ -974,6 +1067,7 @@
                             }
                             setStatus('✅ ' + data.message + ' (id=' + data.id + '). <a href="/flights" style="color:var(--text-status)">Відкрити журнал →</a>');
                             btn.textContent = '✅ Збережено';
+                            addHistory('💾 Записано в журнал БпАК', (data.recordNumber ? '№' + data.recordNumber + ', ' : '') + currentFilename);
                         } else {
                             setStatus('❌ Помилка збереження: ' + (data.error || data.message || text), true);
                             btn.disabled = false;
@@ -986,6 +1080,7 @@
                     }
                 });
 
+                renderHistory();
             })();
         </script>
     </div>
