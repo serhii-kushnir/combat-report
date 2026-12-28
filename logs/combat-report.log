@@ -1,0 +1,22 @@
+2026-12-28 18:18:00 INFO  [o.e.CombatReportApplication] Starting CombatReportApplication using Java 17.0.21.1 with PID 13080 (D:\java\WEB CombatReportFormatter\target\classes started by admin in D:\java\WEB CombatReportFormatter)
+2026-12-28 18:18:00 INFO  [o.e.CombatReportApplication] No active profile set, falling back to 1 default profile: "default"
+2026-12-28 18:18:03 INFO  [c.z.hikari.HikariDataSource] HikariPool-1 - Starting...
+2026-12-28 18:18:03 INFO  [c.z.hikari.pool.HikariPool] HikariPool-1 - Added connection conn1: url=jdbc:h2:file:./data/combat-db user=SA
+2026-12-28 18:18:03 INFO  [c.z.hikari.HikariDataSource] HikariPool-1 - Start completed.
+2026-12-28 18:18:03 INFO  [o.flywaydb.core.FlywayExecutor] Database: jdbc:h2:file:./data/combat-db (H2 2.2)
+2026-12-28 18:18:03 WARN  [o.f.c.i.database.base.Database] Flyway upgrade recommended: H2 2.2.224 is newer than this version of Flyway and support has not been tested. The latest supported version of H2 is 2.2.220.
+2026-12-28 18:18:03 INFO  [o.f.c.i.command.DbValidate] Successfully validated 32 migrations (execution time 00:00.128s)
+2026-12-28 18:18:03 INFO  [o.f.c.i.command.DbMigrate] Current version of schema "PUBLIC": 35
+2026-12-28 18:18:03 INFO  [o.f.c.i.command.DbMigrate] Schema "PUBLIC" is up to date. No migration necessary.
+2026-12-28 18:18:04 INFO  [o.h.j.internal.util.LogHelper] HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-12-28 18:18:04 INFO  [org.hibernate.Version] HHH000412: Hibernate ORM core version 6.5.3.Final
+2026-12-28 18:18:04 INFO  [o.h.c.i.RegionFactoryInitiator] HHH000026: Second-level cache disabled
+2026-12-28 18:18:07 INFO  [o.h.e.t.j.p.i.JtaPlatformInitiator] HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-28 18:18:12 INFO  [o.e.CombatReportApplication] Started CombatReportApplication in 12.969 seconds (process running for 19.163)
+2026-12-28 18:18:46 WARN  [o.a.c.u.SessionIdGeneratorBase] Creation of SecureRandom instance for session ID generation using [SHA1PRNG] took [164] milliseconds.
+2026-12-28 18:19:15 INFO  [o.e.c.CombatDutyController] 🔍 Отримано запит: year=null, month=null, page=0, size=20
+2026-12-28 18:19:15 INFO  [o.e.c.CombatDutyController] 📅 Викликаємо getPage без фільтрів
+2026-12-28 18:19:16 INFO  [o.e.s.CombatScheduleService] getMonthData: year=2026, month=12
+2026-12-28 18:19:16 INFO  [o.e.s.CombatScheduleService] getMonthData: year=2026, month=12
+2026-12-28 18:19:36 INFO  [c.z.hikari.HikariDataSource] HikariPool-1 - Shutdown initiated...
+2026-12-28 18:19:36 INFO  [c.z.hikari.HikariDataSource] HikariPool-1 - Shutdown completed.

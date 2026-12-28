@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+<!--    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">-->
+    <title>Бойове чергування</title>
+    <link rel="icon" type="image/png" href="/favicon.png">
+    <link th:replace="~{fragments :: sidebar-css}">
+    <style>
+        /* ===== CSS ЗМІННІ ===== */
+        :root {
+            --bg-body: #f0f2f5;
+            --bg-card: #ffffff;
+            --bg-toolbar: #ffffff;
+            --bg-table: #ffffff;
+            --bg-table-header: #1a237e;
+            --bg-input: #ffffff;
+            --bg-modal: rgba(0,0,0,0.5);
+            --bg-hover: #f5f9ff;
+            --bg-confirm: #ffffff;
+            --bg-stat: #ffffff;
+            --text-primary: #222222;
+            --text-secondary: #555555;
+            --text-light: #999999;
+            --text-white: #ffffff;
+            --text-muted: #666666;
+            --border-color: #ccc;
+            --border-light: #f0f0f0;
+            --shadow-color: rgba(0,0,0,0.1);
+            --shadow-strong: rgba(0,0,0,0.2);
+            --shadow-light: rgba(0,0,0,0.05);
+            --toast-success: #2e7d32;
+            --toast-error: #c62828;
+            --stat-num-color: #1976d2;
+            --stat-num-hits: #2e7d32;
+            --stat-num-loss: #d32f2f;
+            --btn-primary-bg: #1565c0;
+            --btn-primary-hover: #0d47a1;
+            --btn-success-bg: #2e7d32;
+            --btn-success-hover: #1b5e20;
+            --btn-warning-bg: #e65100;
+            --btn-warning-hover: #bf360c;
+            --btn-danger-bg: #c62828;
+            --btn-danger-hover: #b71c1c;
+            --btn-duplicate-bg: #6c757d;
+            --btn-duplicate-hover: #5a6268;
+            --btn-print: #607d8b;
+            --btn-print-hover: #546e7a;
+            --btn-nav-bg: #e8eaf6;
+            --btn-nav-color: #1a237e;
+            --btn-today-bg: #1976d2;
+            --btn-today-hover: #1565c0;
+            --char-counter-color: #999;
+            --char-counter-warning: #c62828;
+            --today-bg: #e3f2fd;           /* <--- ДОДАНО */
+            --today-border: #1976d2;       /* <--- ДОДАНО */
+        }
+
+        body.dark-theme {
+            --bg-body: #1e1e24;
+            --bg-card: #2d2d35;
+            --bg-toolbar: #2d2d35;
+            --bg-table: #2d2d35;
+            --bg-table-header: #2a2a3a;
+            --bg-input: #3a3a44;
+            --bg-modal: rgba(0,0,0,0.7);
+            --bg-hover: #3a3a44;
+            --bg-confirm: #2d2d35;
+            --bg-stat: #2d2d35;
+            --text-primary: #e8e8ec;
+            --text-secondary: #b0b0b8;
+            --text-light: #88888f;
+            --text-white: #ffffff;
+            --text-muted: #a0a0a8;
+            --border-color: #3d3d48;
+            --border-light: #3d3d48;
+            --shadow-color: rgba(0,0,0,0.4);
+            --shadow-strong: rgba(0,0,0,0.5);
+            --shadow-light: rgba(0,0,0,0.3);
+            --stat-num-color: #5a8ac5;
+            --stat-num-hits: #81c784;
+            --stat-num-loss: #ef9a9a;
+            --btn-primary-bg: #2a4a7a;
+            --btn-primary-hover: #3a5a8a;
+            --btn-success-bg: #2a4a2a;
+            --btn-success-hover: #3a5a3a;
+            --btn-warning-bg: #7a5a2a;
+            --btn-warning-hover: #8a6a3a;
+            --btn-danger-bg: #6a2a3a;
+            --btn-danger-hover: #7a3a4a;
+            --btn-duplicate-bg: #4a5a6a;
+            --btn-duplicate-hover: #5a6a7a;
+            --btn-print: #4a5a6a;
+            --btn-print-hover: #5a6a7a;
+            --btn-nav-bg: #3a3a4a;
+            --btn-nav-color: #90caf9;
+            --btn-today-bg: #4a7ab5;
+            --btn-today-hover: #5a8ac5;
+            --char-counter-color: #88888f;
+            --char-counter-warning: #ef9a9a;
+            --today-bg: #1e1e24;           /* <--- ДОДАНО (або #1e1e24 за бажанням) */
+            --today-border: #4a7ab5;       /* <--- ДОДАНО */
+        }
+
+        /* ===== ВИДІЛЕННЯ ПОТОЧНОГО ДНЯ ===== */
+        tr.today-duty td {
+            background: var(--today-bg) !important;
+            border-left: 3px solid var(--today-border);
+        }
+        tr.today-duty:hover td {
+            background: var(--bg-hover) !important;
+        }
+
+
+
+        /* ===== ОСНОВНІ СТИЛІ ===== */
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg-body); color: var(--text-primary); margin: 0; }
+        .container { padding: 16px 20px; }
+
+        /* ===== АНІМАЦІЯ ПОЯВИ ===== */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeInRow {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .toolbar { animation: fadeIn 0.4s ease forwards; opacity: 0; }
+        .stats-row { animation: fadeIn 0.4s ease forwards; opacity: 0; animation-delay: 0.05s; }
+        .table-wrap { animation: fadeIn 0.5s ease forwards; opacity: 0; animation-delay: 0.10s; }
+        .load-more-container { animation: fadeIn 0.4s ease forwards; opacity: 0; animation-delay: 0.15s; }
+        .pagination { animation: fadeIn 0.4s ease forwards; opacity: 0; animation-delay: 0.20s; }
+
+        #dutyTableBody tr {
+            animation: fadeInRow 0.3s ease forwards;
+            opacity: 0;
+        }
+        #dutyTableBody tr:nth-child(1) { animation-delay: 0.02s; }
+        #dutyTableBody tr:nth-child(2) { animation-delay: 0.04s; }
+        #dutyTableBody tr:nth-child(3) { animation-delay: 0.06s; }
+        #dutyTableBody tr:nth-child(4) { animation-delay: 0.08s; }
+        #dutyTableBody tr:nth-child(5) { animation-delay: 0.10s; }
+        #dutyTableBody tr:nth-child(6) { animation-delay: 0.12s; }
+        #dutyTableBody tr:nth-child(7) { animation-delay: 0.14s; }
+        #dutyTableBody tr:nth-child(8) { animation-delay: 0.16s; }
+        #dutyTableBody tr:nth-child(9) { animation-delay: 0.18s; }
+        #dutyTableBody tr:nth-child(10) { animation-delay: 0.20s; }
+        #dutyTableBody tr:nth-child(11) { animation-delay: 0.22s; }
+        #dutyTableBody tr:nth-child(12) { animation-delay: 0.24s; }
+        #dutyTableBody tr:nth-child(13) { animation-delay: 0.26s; }
+        #dutyTableBody tr:nth-child(14) { animation-delay: 0.28s; }
+        #dutyTableBody tr:nth-child(15) { animation-delay: 0.30s; }
+        #dutyTableBody tr:nth-child(16) { animation-delay: 0.32s; }
+        #dutyTableBody tr:nth-child(17) { animation-delay: 0.34s; }
+        #dutyTableBody tr:nth-child(18) { animation-delay: 0.36s; }
+        #dutyTableBody tr:nth-child(19) { animation-delay: 0.38s; }
+        #dutyTableBody tr:nth-child(20) { animation-delay: 0.40s; }
+
+        /* ===== ТУЛБАР ===== */
+        .toolbar {
+            background: var(--bg-toolbar);
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            box-shadow: 0 1px 4px var(--shadow-color);
+            transition: background 0.3s, box-shadow 0.3s;
+        }
+
+        td:last-child {
+            white-space: nowrap;
+            min-width: 160px;
+        }
+
+        /* Для колонки дій – фіксована ширина та nowrap */
+        #dutyTable td:last-child {
+            white-space: nowrap;
+            min-width: 160px;
+            padding: 4px 4px;
+        }
+        #dutyTable td:last-child .btn {
+            margin: 0 1px;
+            padding: 4px 7px;
+            font-size: 11px;
+        }
+
+        .btn {
+            padding: 6px 14px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            line-height: 1.4;
+            box-shadow: 0 1px 2px var(--shadow-light);
+        }
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px var(--shadow-color);
+        }
+        .btn:active {
+            transform: translateY(1px);
+        }
+        .btn i { line-height: 1; }
+
+        .btn-primary { background: var(--btn-primary-bg); color: var(--text-white); }
+        .btn-primary:hover { background: var(--btn-primary-hover); }
+        .btn-success { background: var(--btn-success-bg); color: var(--text-white); }
+        .btn-success:hover { background: var(--btn-success-hover); }
+        .btn-warning { background: var(--btn-warning-bg); color: var(--text-white); }
+        .btn-warning:hover { background: var(--btn-warning-hover); }
+        .btn-danger { background: var(--btn-danger-bg); color: var(--text-white); }
+        .btn-danger:hover { background: var(--btn-danger-hover); }
+        .btn-duplicate { background: var(--btn-duplicate-bg); color: var(--text-white); }
+        .btn-duplicate:hover { background: var(--btn-duplicate-hover); }
+        .btn-print { background: var(--btn-print); color: white; }
+        .btn-print:hover { background: var(--btn-print-hover); }
+        .btn-nav { background: var(--btn-nav-bg); color: var(--btn-nav-color); }
+        .btn-nav:hover { background: var(--btn-nav-hover); }
+        .btn-today { background: var(--btn-today-bg); color: white; }
+        .btn-today:hover { background: var(--btn-today-hover); }
+        .btn-sm { padding: 4px 9px; font-size: 11px; }
+
+        select, input[type="text"], input[type="datetime-local"] {
+            padding: 6px 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            font-size: 13px;
+            background: var(--bg-input);
+            color: var(--text-primary);
+            transition: background 0.3s, color 0.3s, border-color 0.3s;
+        }
+        input[type="number"] {
+            padding: 6px 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            font-size: 13px;
+            background: var(--bg-input);
+            color: var(--text-primary);
+            width: 80px;
+            transition: background 0.3s, color 0.3s, border-color 0.3s;
+        }
+
+        .current-date {
+            font-size: 13px;
+            color: var(--text-secondary);
+            padding: 5px 12px;
+            border-radius: 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            transition: background 0.3s, color 0.3s, border-color 0.3s;
+        }
+
+        #monthTitle {
+            color: var(--text-primary);
+            font-weight: 600;
+            transition: color 0.3s;
+        }
+
+        /* ===== СТАТИСТИКА ===== */
+        .stats-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+            width: 100%;
+        }
+        .stat-card {
+            background: var(--bg-stat);
+            border-radius: 8px;
+            padding: 10px 16px;
+            text-align: center;
+            box-shadow: 0 1px 4px var(--shadow-color);
+            min-width: 100px;
+            transition: background 0.3s, box-shadow 0.3s;
+        }
+        .stat-card .num {
+            font-size: 26px;
+            font-weight: bold;
+            color: var(--stat-num-color);
+            transition: color 0.3s;
+        }
+        .stat-card .lbl {
+            font-size: 11px;
+            color: var(--text-secondary);
+            transition: color 0.3s;
+        }
+        .stat-card .num.hits { color: var(--stat-num-hits); }
+        .stat-card .num.loss { color: var(--stat-num-loss); }
+
+        /* ===== ФІКСАЦІЯ ЗАГОЛОВКА ===== */
+        .table-wrap {
+            overflow: auto;
+            max-height: 75vh;
+            position: relative;
+            border-radius: 8px;
+            box-shadow: 0 1px 4px var(--shadow-color);
+            transition: box-shadow 0.3s;
+        }
+        .table-wrap table thead {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .table-wrap table thead th {
+            background: var(--bg-table-header);
+            color: var(--text-white);
+            padding: 9px 8px;
+            font-size: 12px;
+            font-weight: 600;
+            text-align: center;
+            white-space: nowrap;
+            cursor: pointer;
+            user-select: none;
+            border-bottom: 1px solid var(--bg-table-header);
+            transition: background 0.3s;
+        }
+        .table-wrap table thead th:hover {
+            background: var(--bg-hover);
+        }
+        .table-wrap table thead th.sort-asc::after { content: ' ▲'; font-size: 10px; }
+        .table-wrap table thead th.sort-desc::after { content: ' ▼'; font-size: 10px; }
+
+        .table-wrap table td:first-child,
+        .table-wrap table th:first-child {
+            position: sticky;
+            left: 0;
+            z-index: 5;
+            background: var(--bg-table);
+            min-width: 40px;
+            max-width: 40px;
+        }
+        .table-wrap table thead th:first-child {
+            z-index: 11;
+            background: var(--bg-table-header);
+        }
+
+        .table-wrap table td:nth-child(2),
+        .table-wrap table th:nth-child(2) {
+            position: sticky;
+            left: 40px;
+            z-index: 4;
+            background: var(--bg-table);
+            min-width: 130px;
+            max-width: 130px;
+        }
+        .table-wrap table thead th:nth-child(2) {
+            z-index: 11;
+            background: var(--bg-table-header);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--bg-table);
+            min-width: 1500px;
+            transition: background 0.3s;
+        }
+        td {
+            padding: 7px 8px;
+            font-size: 12px;
+            border-bottom: 1px solid var(--border-light);
+            color: var(--text-primary);
+            vertical-align: middle;
+            text-align: center;
+            transition: border-color 0.3s, color 0.3s;
+        }
+        td.text-left { text-align: left; }
+        tr:hover td { background: var(--bg-hover); }
+        .num-col { text-align: center; min-width: 50px; }
+
+        td.personnel-cell {
+            white-space: normal;
+            word-break: break-word;
+            max-width: 250px;
+            min-width: 120px;
+        }
+        td.note-cell {
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-width: 300px;
+            min-width: 150px;
+            cursor: pointer;
+            line-height: 1.4;
+            max-height: 60px;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            transition: max-height 0.2s ease;
+        }
+        td.note-cell.expanded {
+            max-height: none;
+            -webkit-line-clamp: unset;
+            display: block;
+            overflow-y: auto;
+        }
+        td.note-cell:hover {
+            color: var(--btn-primary-bg);
+        }
+
+        /* ===== МОДАЛЬНЕ ВІКНО ===== */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: var(--bg-modal);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            transition: background 0.3s;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 24px;
+            width: 760px;
+            max-width: 96vw;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 8px 32px var(--shadow-strong);
+            transition: background 0.3s, box-shadow 0.3s;
+        }
+        .modal h2 { margin: 0 0 16px; font-size: 20px; color: var(--text-primary); transition: color 0.3s; }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; transition: color 0.3s; }
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%;
+            padding: 7px 9px;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            font-size: 13px;
+            font-family: inherit;
+            background: var(--bg-input);
+            color: var(--text-primary);
+            transition: background 0.3s, color 0.3s, border-color 0.3s;
+        }
+        .form-group input[type="number"] { width: 100px; }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 200px;
+        }
+
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+        .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+
+        .char-counter {
+            text-align: right;
+            font-size: 12px;
+            color: var(--char-counter-color);
+            margin-top: 4px;
+            transition: color 0.3s;
+        }
+        .char-counter.warning {
+            color: var(--char-counter-warning);
+        }
+
+        .toast {
+            position: fixed; bottom: 20px; right: 20px;
+            padding: 10px 18px; border-radius: 6px;
+            color: white; font-size: 13px; font-weight: 600;
+            opacity: 0; transition: opacity 0.3s;
+            z-index: 9999;
+        }
+        .toast.show { opacity: 1; }
+        .toast.ok { background: var(--toast-success); }
+        .toast.err { background: var(--toast-error); }
+        .empty-state { text-align: center; padding: 40px; color: var(--text-light); transition: color 0.3s; }
+
+        .pagination {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 0;
+        }
+        .pagination button {
+            padding: 4px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background: var(--bg-card);
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 13px;
+            color: var(--text-primary);
+        }
+        .pagination button:hover:not(:disabled) {
+            background: var(--bg-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 2px 6px var(--shadow-color);
+        }
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .pagination .page-info {
+            font-size: 13px;
+            color: var(--text-secondary);
+            padding: 4px 8px;
+        }
+
+        .load-more-container {
+            display: flex;
+            justify-content: center;
+            margin-top: 8px;
+        }
+        .load-more-container .btn {
+            padding: 6px 18px;
+        }
+
+        @media (max-width: 768px) {
+            .toolbar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .stats-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .stat-card {
+                min-width: 80px;
+                padding: 8px 12px;
+            }
+            .stat-card .num {
+                font-size: 20px;
+            }
+            .modal {
+                padding: 16px;
+                width: 100%;
+            }
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            .form-row-3 {
+                grid-template-columns: 1fr 1fr;
+            }
+            .table-wrap {
+                max-height: 50vh;
+            }
+        }
+
+        @media print {
+            .sidebar, .toolbar, .stats-row, .no-print, .btn, .btn-print, .btn-success,
+            .btn-primary, .btn-warning, .btn-danger, .btn-duplicate, .modal-overlay,
+            input, select, button, .search-input, .current-date, #monthTitle,
+            #prevBtn, #nextBtn, #todayBtn, #yearFilter, #monthFilter, #applyFilterBtn,
+            #exportXlsxBtn, .pagination, .load-more-container {
+                display: none !important;
+            }
+            body {
+                background: white !important;
+                color: black !important;
+                font-size: 8px !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+            .main-content {
+                margin-left: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+            }
+            .container {
+                padding: 4px !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+            }
+            .table-wrap {
+                overflow: visible !important;
+                box-shadow: none !important;
+                border: none !important;
+                border-radius: 0 !important;
+                max-height: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                width: 100% !important;
+            }
+            table {
+                background: white !important;
+                width: 100% !important;
+                border-collapse: collapse !important;
+                font-size: 6px !important;
+                table-layout: auto !important;
+                page-break-inside: avoid !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            thead {
+                display: table-header-group !important;
+                background: #1a237e !important;
+                color: white !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            thead th {
+                background: #1a237e !important;
+                color: white !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                padding: 2px 3px !important;
+                font-size: 5.5px !important;
+                border: 1px solid #1a237e !important;
+                text-align: center !important;
+                white-space: nowrap !important;
+                font-weight: bold !important;
+            }
+            .table-wrap table td,
+            .table-wrap table th,
+            .table-wrap table td:first-child,
+            .table-wrap table th:first-child,
+            .table-wrap table td:nth-child(2),
+            .table-wrap table th:nth-child(2) {
+                position: static !important;
+                left: auto !important;
+                z-index: auto !important;
+                background: white !important;
+            }
+            thead th:first-child,
+            thead th:nth-child(2) {
+                background: #1a237e !important;
+                color: white !important;
+            }
+            td:first-child,
+            th:first-child {
+                width: 25px !important;
+                min-width: 25px !important;
+                max-width: 25px !important;
+                text-align: center !important;
+            }
+            td:nth-child(2),
+            th:nth-child(2) {
+                width: 80px !important;
+                min-width: 80px !important;
+                max-width: 80px !important;
+                text-align: center !important;
+            }
+            td:nth-child(3),
+            th:nth-child(3) {
+                width: 80px !important;
+                min-width: 80px !important;
+                max-width: 80px !important;
+                text-align: center !important;
+            }
+            td:nth-child(4),
+            td:nth-child(5),
+            td:nth-child(6),
+            td:nth-child(7),
+            td:nth-child(8),
+            td:nth-child(9),
+            td:nth-child(10),
+            td:nth-child(11) {
+                text-align: left !important;
+                padding-left: 4px !important;
+                padding-right: 4px !important;
+                white-space: normal !important;
+                min-width: 60px !important;
+                max-width: 120px !important;
+            }
+            td:nth-child(12),
+            td:nth-child(13),
+            td:nth-child(14),
+            td:nth-child(15),
+            td:nth-child(16) {
+                width: 35px !important;
+                min-width: 30px !important;
+                max-width: 40px !important;
+                text-align: center !important;
+            }
+            td:last-child,
+            th:last-child {
+                display: none !important;
+            }
+            tr {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+            td {
+                color: black !important;
+                border: 1px solid #ddd !important;
+                font-size: 5.5px !important;
+                padding: 2px 3px !important;
+                line-height: 1.2 !important;
+                background: white !important;
+                text-align: center !important;
+                vertical-align: middle !important;
+                word-wrap: break-word !important;
+                overflow-wrap: break-word !important;
+            }
+            td.text-left { text-align: left !important; }
+            td.personnel-cell, td.note-cell {
+                white-space: normal !important;
+                word-break: break-word !important;
+                overflow: hidden !important;
+                max-height: none !important;
+                text-overflow: clip !important;
+            }
+            td.note-cell {
+                text-align: justify !important;
+                padding: 2px 3px !important;
+                width: 60px !important;
+                min-width: 60px !important;
+                max-width: 80px !important;
+                white-space: normal !important;
+                line-height: 1.2 !important;
+                max-height: none !important;
+                -webkit-line-clamp: unset !important;
+                display: block !important;
+                overflow: visible !important;
+            }
+            .dark-theme td {
+                color: black !important;
+                background: white !important;
+            }
+            .dark-theme thead {
+                background: #1a237e !important;
+                color: white !important;
+            }
+            .dark-theme thead th {
+                background: #1a237e !important;
+                color: white !important;
+            }
+            @page {
+                size: landscape;
+                margin: 4mm 3mm 4mm 3mm;
+            }
+        }
+    </style>
+    <link th:replace="~{fragments :: sidebar-css}">
+</head>
+<body>
+<div class="layout">
+    <div th:replace="~{fragments :: sidebar('combat-duty')}"></div>
+    <div class="main-content">
+        <div class="container">
+            <!-- ТУЛБАР -->
+            <div class="toolbar">
+                <div class="current-date" id="currentDate">📅 02.07.2026</div>
+                <div class="filter-group">
+                    <select id="yearFilter" style="min-width:100px;">
+                        <option value="">— Всі роки —</option>
+                    </select>
+                    <select id="monthFilter" style="min-width:120px;">
+                        <option value="">— Всі місяці —</option>
+                    </select>
+                    <button class="btn btn-today" id="todayBtn">Сьогодні</button>
+                </div>
+                <button class="btn btn-success" onclick="openAddModal()">+ Додати</button>
+                <button class="btn btn-warning" id="exportXlsxBtn">📊 Експорт XLSX</button>
+                <button class="btn btn-print" onclick="window.print()"><i class="fas fa-print"></i> Друк</button>
+                <input type="text" id="searchInput" placeholder="🔍 Пошук за ID, датою, текстом..." style="width:230px;">
+            </div>
+
+            <!-- СТАТИСТИКА -->
+            <div class="stats-row">
+                <div class="stat-card"><div class="num" id="pageTotal">—</div><div class="lbl">На сторінці</div></div>
+                <div class="stat-card"><div class="num" id="genTotal">—</div><div class="lbl">Всього в БД</div></div>
+            </div>
+
+            <!-- ТАБЛИЦЯ -->
+            <div class="table-wrap">
+                <table id="dutyTable">
+                    <thead>
+                    <tr>
+                        <th data-col="id" onclick="sortBy('id')" style="min-width:40px;">№</th>
+                        <th data-col="startTime" onclick="sortBy('startTime')" style="min-width:130px;">Початок</th>
+                        <th data-col="endTime" onclick="sortBy('endTime')" style="min-width:130px;">Кінець</th>
+                        <th data-col="unitName" onclick="sortBy('unitName')" style="min-width:80px;">Екіпаж</th>
+                        <th data-col="commander" onclick="sortBy('commander')" style="min-width:160px;">Командир</th>
+                        <th data-col="pilot" onclick="sortBy('pilot')" style="min-width:140px;">Оператор</th>
+                        <th data-col="navigator" onclick="sortBy('navigator')" style="min-width:140px;">Механік</th>
+                        <th data-col="technician" onclick="sortBy('technician')" style="min-width:140px;">Майстер</th>
+                        <th data-col="driverElectrician" onclick="sortBy('driverElectrician')" style="min-width:140px;">Водій-електрик</th>
+                        <th data-col="weapons" onclick="sortBy('weapons')" style="min-width:120px;">Озброєння</th>
+                        <th data-col="dutyOfficer" onclick="sortBy('dutyOfficer')" style="min-width:140px;">Черговий ПУ</th>
+                        <th data-col="reportSummary" onclick="sortBy('reportSummary')" style="min-width:200px;">Доповідь</th>
+                        <th data-col="totalSorties" onclick="sortBy('totalSorties')" style="min-width:60px;" class="num-col">Вильотів</th>
+                        <th data-col="combatSorties" onclick="sortBy('combatSorties')" style="min-width:60px;" class="num-col">Бойових</th>
+                        <th data-col="losses" onclick="sortBy('losses')" style="min-width:60px;" class="num-col">Втрат</th>
+                        <th data-col="destructions" onclick="sortBy('destructions')" style="min-width:60px;" class="num-col">Знищень</th>
+                        <th data-col="ntp" onclick="sortBy('ntp')" style="min-width:60px;" class="num-col">НТП</th>
+                        <th style="min-width:120px;">Дії</th>
+                    </tr>
+                    </thead>
+                    <tbody id="dutyTableBody">
+                    <tr><td colspan="18" class="empty-state">Завантаження...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- КНОПКА "ЗАВАНТАЖИТИ ЩЕ" -->
+            <div class="load-more-container no-print">
+                <button class="btn btn-primary" id="loadMoreBtn" onclick="loadMore()">Завантажити ще</button>
+            </div>
+
+            <!-- ПАГІНАЦІЯ -->
+            <div class="pagination" id="pagination"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== МОДАЛЬНЕ ВІКНО ===== -->
+<div class="modal-overlay" id="formModal">
+    <div class="modal">
+        <h2 id="formModalTitle">Додати чергування</h2>
+        <input type="hidden" id="editId">
+        <div class="form-row">
+            <div class="form-group"><label>Початок *</label><input type="datetime-local" id="fStartTime" required></div>
+            <div class="form-group"><label>Кінець *</label><input type="datetime-local" id="fEndTime" required></div>
+        </div>
+        <div class="form-group"><label>Екіпаж</label><input type="text" id="fUnitName" placeholder="СКОПА" value="СКОПА"></div>
+        <div class="form-group"><label>Командир екіпажу</label><select id="fCommander"><option value="">— Оберіть командира —</option></select></div>
+        <div class="form-row">
+            <div class="form-group"><label>Оператор</label><select id="fPilot"><option value="">— Оберіть оператора —</option></select></div>
+            <div class="form-group"><label>Механік</label><select id="fNavigator"><option value="">— Оберіть механіка —</option></select></div>
+        </div>
+        <div class="form-group"><label>Майстер</label><select id="fTechnician"><option value="">— Оберіть майстра —</option></select></div>
+        <div class="form-group"><label>Водій-електрик</label><select id="fDriverElectrician"><option value="">— Оберіть водія-електрика —</option></select></div>
+        <div class="form-group"><label>Озброєння</label><input type="text" id="fWeapons" placeholder="Shulika Kupol – 2 шт.; Werewolf – 1 шт."></div>
+        <div class="form-group"><label>Черговий вищестоящого ПУ</label><input type="text" id="fDutyOfficer" placeholder="полковник Петро Крикун"></div>
+        <div class="form-group">
+            <label>Доповідь про чергування</label>
+            <textarea id="fReportSummary" rows="3" placeholder="Доповідаю, що під час мого чергування..." maxlength="10000"></textarea>
+            <div class="char-counter" id="charCounterWrapper"><span id="charCounter">10000</span> символів залишилось</div>
+        </div>
+        <div class="form-row-3">
+            <div class="form-group"><label>Вильотів</label><input type="number" id="fTotalSorties" value="0" min="0"></div>
+            <div class="form-group"><label>Бойових</label><input type="number" id="fCombatSorties" value="0" min="0"></div>
+            <div class="form-group"><label>Втрат</label><input type="number" id="fLosses" value="0" min="0"></div>
+        </div>
+        <div class="form-row-3">
+            <div class="form-group"><label>Знищень</label><input type="number" id="fDestructions" value="0" min="0"></div>
+            <div class="form-group"><label>НТП</label><input type="number" id="fNtp" value="0" min="0"></div>
+        </div>
+        <div class="modal-actions">
+            <button class="btn" onclick="closeModal('formModal')" style="background:#eee;">Скасувати</button>
+            <button class="btn btn-primary" onclick="saveDuty()">Зберегти</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== МОДАЛЬНЕ ВІКНО ПІДТВЕРДЖЕННЯ ВИДАЛЕННЯ ===== -->
+<div class="modal-overlay" id="confirmDeleteModal">
+    <div class="modal" style="width:400px;">
+        <h2 style="color: var(--btn-danger-bg);">⚠️ Підтвердження</h2>
+        <p id="confirmDeleteMessage" style="margin:12px 0; color:var(--text-secondary);">
+            Ви впевнені, що хочете видалити це чергування?
+        </p>
+        <div class="modal-actions" style="justify-content:center;">
+            <button class="btn" onclick="closeModal('confirmDeleteModal')" style="background:#eee;">Скасувати</button>
+            <button class="btn btn-danger" id="confirmDeleteBtn">Видалити</button>
+        </div>
+    </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script th:replace="~{fragments :: sidebar-js}"></script>
+<script>
+    (function() {
+        const UA_MONTHS = ['Січень','Лютий','Березень','Квітень','Травень','Червень',
+            'Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'];
+        const today = new Date();
+        let currentYear = today.getFullYear();
+        let currentMonth = today.getMonth() + 1;
+
+        let allDuties = [];
+        let sortCol = 'id';
+        let sortDir = -1;
+        let searchQuery = '';
+        let personnelList = [];
+
+        let currentPage = 0;
+        let pageSize = 20;
+        let totalElements = 0;
+
+        // ===== ЛІЧИЛЬНИК =====
+        const MAX_CHARS = 10000;
+        const reportTextarea = document.getElementById('fReportSummary');
+        const charCounter = document.getElementById('charCounter');
+        const charCounterWrapper = document.getElementById('charCounterWrapper');
+
+        function updateCharCounter() {
+            if (!reportTextarea || !charCounter) return;
+            const remaining = MAX_CHARS - reportTextarea.value.length;
+            charCounter.textContent = remaining;
+            if (charCounterWrapper) {
+                charCounterWrapper.classList.toggle('warning', remaining < 100);
+            }
+        }
+
+        if (reportTextarea) {
+            reportTextarea.addEventListener('input', updateCharCounter);
+        }
+
+        // ===== ЗАВАНТАЖЕННЯ ПЕРСОНАЛУ =====
+        async function loadPersonnelForSelects() {
+            try {
+                const res = await fetch('/personnel/api?page=0&size=1000');
+                if (!res.ok) throw new Error('Network error');
+                const pageData = await res.json();
+                personnelList = pageData.content || [];
+                populateSelect('fCommander', 'Командир', personnelList);
+                populateSelect('fPilot', 'Оператор', personnelList);
+                populateSelect('fNavigator', 'Механік', personnelList);
+                populateSelect('fTechnician', 'Майстер', personnelList);
+                populateSelect('fDriverElectrician', 'Водій-електрик', personnelList);
+            } catch (err) {
+                console.warn('Помилка завантаження персоналу:', err);
+            }
+        }
+
+        function populateSelect(selectId, roleLabel, personnel) {
+            const select = document.getElementById(selectId);
+            if (!select) return;
+            const sorted = [...personnel].sort((a, b) => (a.personnelNumber || 0) - (b.personnelNumber || 0));
+            select.innerHTML = `<option value="">— Оберіть ${roleLabel.toLowerCase()} —</option>`;
+            sorted.forEach(p => {
+                const rank = (p.rank || '').toLowerCase();
+                const fullName = p.fullName || (p.lastName + ' ' + p.firstName + ' ' + (p.middleName || '')).trim();
+                const displayName = rank ? rank + ' ' + fullName : fullName;
+                const opt = document.createElement('option');
+                opt.value = displayName;
+                opt.textContent = displayName;
+                select.appendChild(opt);
+            });
+        }
+
+        // ===== ОНОВЛЕННЯ ДАТИ =====
+        function updateCurrentDateDisplay() {
+            const now = new Date();
+            const day = String(now.getDate()).padStart(2, '0');
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const year = now.getFullYear();
+            const el = document.getElementById('currentDate');
+            if (el) el.textContent = `📅 ${day}.${month}.${year}`;
+        }
+
+        // ===== ЗАВАНТАЖЕННЯ ФІЛЬТРІВ =====
+        function loadFilters() {
+            fetch('/combat-duty/api/years')
+                .then(res => res.json())
+                .then(years => {
+                    const sel = document.getElementById('yearFilter');
+                    if (!sel) return;
+                    years.forEach(y => {
+                        const opt = document.createElement('option');
+                        opt.value = y;
+                        opt.textContent = y;
+                        sel.appendChild(opt);
+                    });
+                })
+                .catch(() => console.warn('Помилка завантаження років'));
+
+            fetch('/combat-duty/api/months')
+                .then(res => res.json())
+                .then(months => {
+                    const sel = document.getElementById('monthFilter');
+                    if (!sel) return;
+                    months.forEach(m => {
+                        const opt = document.createElement('option');
+                        opt.value = m;
+                        opt.textContent = m;
+                        sel.appendChild(opt);
+                    });
+                })
+                .catch(() => console.warn('Помилка завантаження місяців'));
+        }
+
+        // ===== ОСНОВНА ФУНКЦІЯ ЗАВАНТАЖЕННЯ (виправлено) =====
+        function loadDuties() {
+            const yearVal = document.getElementById('yearFilter')?.value || '';
+            const monthVal = document.getElementById('monthFilter')?.value || '';
+
+            let url = '/combat-duty/api';
+            const params = new URLSearchParams();
+
+            // Додаємо рік тільки якщо вибрано
+            if (yearVal) {
+                params.append('year', yearVal);
+            }
+
+            // Додаємо місяць тільки якщо вибрано конкретний місяць
+            if (monthVal) {
+                const idx = UA_MONTHS.indexOf(monthVal);
+                if (idx !== -1) {
+                    params.append('month', idx + 1);
+                }
+            }
+
+            params.append('page', currentPage);
+            params.append('size', pageSize);
+
+            if (params.toString()) url += '?' + params.toString();
+            console.log('📡 Запит URL:', url);
+
+            fetch(url)
+                .then(res => {
+                    if (!res.ok) throw new Error('Network error');
+                    return res.json();
+                })
+                .then(pageData => {
+                    allDuties = pageData.content || [];
+                    totalElements = pageData.totalElements || 0;
+                    updateMonthTitle();
+                    applyFiltersAndRender();
+                    renderPagination();
+                    updateLoadMoreButton();
+                    loadGeneralStats();
+                })
+                .catch(err => {
+                    console.error('❌ Помилка завантаження:', err);
+                    showToast('Помилка завантаження даних', 'err');
+                });
+        }
+
+        // ===== СТАТИСТИКА =====
+        function loadGeneralStats() {
+            fetch('/combat-duty/api/general-stats')
+                .then(res => res.json())
+                .then(stats => {
+                    const el = document.getElementById('genTotal');
+                    if (el) el.textContent = stats.total || 0;
+                })
+                .catch(() => {
+                    const el = document.getElementById('genTotal');
+                    if (el) el.textContent = '—';
+                });
+        }
+
+        // ===== ПАГІНАЦІЯ =====
+        function goToPage(page) {
+            const totalPages = Math.ceil(totalElements / pageSize);
+            if (page < 0 || page >= totalPages) return;
+            currentPage = page;
+            loadDuties();
+        }
+        window.goToPage = goToPage;
+
+        function renderPagination() {
+            const totalPages = Math.ceil(totalElements / pageSize);
+            const pag = document.getElementById('pagination');
+            if (!pag) return;
+            let html = '';
+            html += `<button onclick="goToPage(0)" ${currentPage === 0 ? 'disabled' : ''}>⏮</button>`;
+            html += `<button onclick="goToPage(${currentPage - 1})" ${currentPage === 0 ? 'disabled' : ''}>◀</button>`;
+            html += `<span class="page-info">Сторінка ${currentPage + 1} з ${totalPages} (всього ${totalElements} записів)</span>`;
+            html += `<button onclick="goToPage(${currentPage + 1})" ${currentPage >= totalPages - 1 ? 'disabled' : ''}>▶</button>`;
+            html += `<button onclick="goToPage(${totalPages - 1})" ${currentPage >= totalPages - 1 ? 'disabled' : ''}>⏭</button>`;
+            pag.innerHTML = html;
+        }
+
+        function updateLoadMoreButton() {
+            const totalPages = Math.ceil(totalElements / pageSize);
+            const btn = document.getElementById('loadMoreBtn');
+            if (!btn) return;
+            const remaining = totalElements - (currentPage + 1) * pageSize;
+            if (remaining <= 0 || totalPages <= 1) {
+                btn.disabled = true;
+                btn.textContent = 'Всі завантажено';
+            } else {
+                const nextBatch = Math.min(20, remaining);
+                btn.disabled = false;
+                btn.textContent = `Завантажити ще ${nextBatch}`;
+            }
+        }
+
+        window.loadMore = function() {
+            const totalPages = Math.ceil(totalElements / pageSize);
+            if (currentPage < totalPages - 1) {
+                const newSize = Math.min(pageSize + 20, totalElements);
+                if (newSize > pageSize) {
+                    pageSize = newSize;
+                    currentPage = 0;
+                    loadDuties();
+                } else {
+                    showToast('Всі записи вже завантажені', 'ok');
+                }
+            } else {
+                showToast('Всі записи вже завантажені', 'ok');
+            }
+        };
+
+        function updateMonthTitle() {
+            const yearVal = document.getElementById('yearFilter')?.value || '';
+            const monthVal = document.getElementById('monthFilter')?.value || '';
+            let title = '';
+            if (monthVal) {
+                title = monthVal;
+                if (yearVal) title += ' ' + yearVal;
+            } else if (yearVal) {
+                title = 'Весь ' + yearVal;
+            } else {
+                title = 'Всі періоди';
+            }
+            const el = document.getElementById('monthTitle');
+            if (el) el.textContent = title || 'Всі періоди';
+        }
+
+        // ===== ПОШУК =====
+        const searchInput = document.getElementById('searchInput');
+        if (searchInput) {
+            searchInput.addEventListener('input', function() {
+                searchQuery = this.value.toLowerCase().trim();
+                applyFiltersAndRender();
+            });
+        }
+
+        // ===== ФІЛЬТРИ + СОРТУВАННЯ =====
+        function applyFiltersAndRender() {
+            let filtered = allDuties;
+
+            if (searchQuery) {
+                filtered = filtered.filter(d => {
+                    const idMatch = String(d.id).includes(searchQuery);
+                    const startDate = d.startTime ? new Date(d.startTime).toLocaleDateString('uk-UA') : '';
+                    const endDate = d.endTime ? new Date(d.endTime).toLocaleDateString('uk-UA') : '';
+                    const startTime = d.startTime ? new Date(d.startTime).toLocaleTimeString('uk-UA', {hour:'2-digit', minute:'2-digit'}) : '';
+                    const endTime = d.endTime ? new Date(d.endTime).toLocaleTimeString('uk-UA', {hour:'2-digit', minute:'2-digit'}) : '';
+                    const fields = [
+                        d.unitName, d.commander, d.pilot, d.navigator, d.technician,
+                        d.driverElectrician,
+                        d.weapons, d.dutyOfficer, d.reportSummary,
+                        startDate, endDate, startTime, endTime
+                    ];
+                    const textMatch = fields.some(f => f && f.toLowerCase().includes(searchQuery));
+                    return idMatch || textMatch;
+                });
+            }
+
+            if (sortCol) {
+                filtered.sort((a, b) => {
+                    let va = getSortValue(a, sortCol);
+                    let vb = getSortValue(b, sortCol);
+                    if (typeof va === 'number' && typeof vb === 'number') {
+                        return (va - vb) * sortDir;
+                    }
+                    va = String(va).toLowerCase();
+                    vb = String(vb).toLowerCase();
+                    if (va < vb) return -1 * sortDir;
+                    if (va > vb) return 1 * sortDir;
+                    return 0;
+                });
+            }
+
+            renderTable(filtered);
+            const pageTotal = document.getElementById('pageTotal');
+            if (pageTotal) pageTotal.textContent = filtered.length;
+
+            document.querySelectorAll('#dutyTable thead th').forEach(th => {
+                th.classList.remove('sort-asc', 'sort-desc');
+                if (th.dataset.col === sortCol) {
+                    th.classList.add(sortDir === 1 ? 'sort-asc' : 'sort-desc');
+                }
+            });
+        }
+
+        function getSortValue(row, col) {
+            if (col === 'id') return row.id || 0;
+            if (col === 'startTime' || col === 'endTime') {
+                return row[col] ? new Date(row[col]).getTime() : 0;
+            }
+            const val = row[col];
+            if (typeof val === 'string') return val.toLowerCase();
+            return val || '';
+        }
+
+        window.sortBy = function(col) {
+            if (sortCol === col) {
+                sortDir *= -1;
+            } else {
+                sortCol = col;
+                sortDir = -1;
+            }
+            applyFiltersAndRender();
+        };
+
+        // ===== РЕНДЕРИНГ ТАБЛИЦІ =====
+        function renderTable(data) {
+            const tbody = document.getElementById('dutyTableBody');
+            if (!tbody) return;
+            if (!data || !data.length) {
+                tbody.innerHTML = '<tr><td colspan="18" class="empty-state">Чергувань немає</td></tr>';
+                return;
+            }
+
+            const todayStr = today.toDateString();
+
+            tbody.innerHTML = data.map(d => {
+                const start = d.startTime ? new Date(d.startTime).toLocaleString('uk-UA', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'}) : '';
+                const end = d.endTime ? new Date(d.endTime).toLocaleString('uk-UA', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'}) : '';
+                const summary = d.reportSummary || '—';
+
+                let isToday = false;
+                if (d.startTime) {
+                    const startDate = new Date(d.startTime);
+                    if (startDate.toDateString() === todayStr) isToday = true;
+                }
+                if (!isToday && d.endTime) {
+                    const endDate = new Date(d.endTime);
+                    if (endDate.toDateString() === todayStr) isToday = true;
+                }
+
+                const rowClass = isToday ? 'today-duty' : '';
+
+                return `<tr class="${rowClass}">
+            <td data-label="№">${d.id}</td>
+            <td data-label="Початок">${start}</td>
+            <td data-label="Кінець">${end}</td>
+            <td data-label="Екіпаж">${escapeHtml(d.unitName || 'СКОПА')}</td>
+            <td data-label="Командир">${escapeHtml(d.commander || '—')}</td>
+            <td data-label="Оператор">${escapeHtml(d.pilot || '—')}</td>
+            <td data-label="Механік">${escapeHtml(d.navigator || '—')}</td>
+            <td data-label="Майстер">${escapeHtml(d.technician || '—')}</td>
+            <td data-label="Водій-електрик">${escapeHtml(d.driverElectrician || '—')}</td>
+            <td data-label="Озброєння">${escapeHtml(d.weapons || '—')}</td>
+            <td data-label="Черговий ПУ">${escapeHtml(d.dutyOfficer || '—')}</td>
+            <td data-label="Доповідь" class="note-cell" onclick="this.classList.toggle('expanded')">${escapeHtml(summary)}</td>
+            <td data-label="Вильотів">${d.totalSorties ?? 0}</td>
+            <td data-label="Бойових">${d.combatSorties ?? 0}</td>
+            <td data-label="Втрат">${d.losses ?? 0}</td>
+            <td data-label="Знищень">${d.destructions ?? 0}</td>
+            <td data-label="НТП">${d.ntp ?? 0}</td>
+            <td class="actions-cell">
+                <button class="btn btn-warning btn-sm" onclick="openEditModal(${d.id})" title="Редагувати">✏️</button>
+                <button class="btn btn-duplicate btn-sm" onclick="duplicateDuty(${d.id})" title="Дублювати">📋</button>
+                <button class="btn btn-print btn-sm" onclick="exportDocx(${d.id})" title="Експорт у DOCX">📄</button>
+                <button class="btn btn-danger btn-sm" onclick="confirmDelete(${d.id})" title="Видалити">🗑</button>
+            </td>
+        </tr>`;
+            }).join('');
+        }
+
+        // ===== НАВІГАЦІЯ ПО МІСЯЦЯХ =====
+        function shiftMonth(delta) {
+            const yearVal = document.getElementById('yearFilter')?.value || '';
+            const monthVal = document.getElementById('monthFilter')?.value || '';
+            let y = parseInt(yearVal) || currentYear;
+            let m = monthVal ? UA_MONTHS.indexOf(monthVal) + 1 : currentMonth;
+            if (m < 1) m = 1;
+            m += delta;
+            if (m > 12) { m = 1; y++; }
+            if (m < 1) { m = 12; y--; }
+            const yf = document.getElementById('yearFilter');
+            const mf = document.getElementById('monthFilter');
+            if (yf) yf.value = y;
+            if (mf) mf.value = UA_MONTHS[m - 1];
+            currentPage = 0;
+            loadDuties();
+        }
+
+        // ===== ОБРОБНИКИ ПОДІЙ =====
+        const prevBtn = document.getElementById('prevBtn');
+        if (prevBtn) prevBtn.onclick = () => shiftMonth(-1);
+        const nextBtn = document.getElementById('nextBtn');
+        if (nextBtn) nextBtn.onclick = () => shiftMonth(1);
+        const todayBtn = document.getElementById('todayBtn');
+        if (todayBtn) {
+            todayBtn.onclick = () => {
+                const now = new Date();
+                const yf = document.getElementById('yearFilter');
+                const mf = document.getElementById('monthFilter');
+                if (yf) yf.value = now.getFullYear();
+                if (mf) mf.value = UA_MONTHS[now.getMonth()];
+                currentPage = 0;
+                loadDuties();
+            };
+        }
+
+        // Кнопка "Показати" – використовуємо для примусового оновлення
+        const applyBtn = document.getElementById('applyFilterBtn');
+        if (applyBtn) {
+            applyBtn.onclick = () => {
+                currentPage = 0;
+                loadDuties();
+            };
+        }
+
+        // Автоматичне завантаження при зміні селектів
+        const yearFilter = document.getElementById('yearFilter');
+        const monthFilter = document.getElementById('monthFilter');
+        if (yearFilter) {
+            yearFilter.addEventListener('change', function() {
+                currentPage = 0;
+                loadDuties();
+            });
+        }
+        if (monthFilter) {
+            monthFilter.addEventListener('change', function() {
+                currentPage = 0;
+                loadDuties();
+            });
+        }
+
+        // ===== ЕКСПОРТ =====
+        const exportBtn = document.getElementById('exportXlsxBtn');
+        if (exportBtn) {
+            exportBtn.onclick = () => {
+                const yearVal = document.getElementById('yearFilter')?.value || '';
+                const monthVal = document.getElementById('monthFilter')?.value || '';
+                const searchVal = document.getElementById('searchInput')?.value || '';
+                let url = '/combat-duty/api/export?';
+                const params = new URLSearchParams();
+                if (yearVal) params.append('year', yearVal);
+                if (monthVal) {
+                    const idx = UA_MONTHS.indexOf(monthVal);
+                    if (idx !== -1) params.append('month', idx + 1);
+                }
+                if (searchVal) params.append('search', searchVal);
+                url += params.toString();
+                window.location.href = url;
+            };
+        }
+
+        // ===== ГЛОБАЛЬНІ ФУНКЦІЇ =====
+        window.openAddModal = function() {
+            document.getElementById('formModalTitle').textContent = '➕ Додати чергування';
+            document.getElementById('editId').value = '';
+            ['fStartTime','fEndTime','fUnitName','fWeapons','fDutyOfficer','fReportSummary',
+                'fTotalSorties','fCombatSorties','fLosses','fDestructions','fNtp'
+            ].forEach(id => {
+                const el = document.getElementById(id);
+                if (el && el.type === 'number') el.value = '0';
+                else if (el) el.value = '';
+            });
+            document.getElementById('fUnitName').value = 'СКОПА';
+            ['fCommander','fPilot','fNavigator','fTechnician','fDriverElectrician'].forEach(id => {
+                const sel = document.getElementById(id);
+                if (sel) sel.value = '';
+            });
+            if (reportTextarea) {
+                reportTextarea.value = '';
+                updateCharCounter();
+            }
+            openModal('formModal');
+        };
+
+        window.duplicateDuty = function(id) {
+            const duty = allDuties.find(d => d.id === id);
+            if (!duty) return;
+            document.getElementById('formModalTitle').textContent = '📋 Дублювати чергування';
+            document.getElementById('editId').value = '';
+            document.getElementById('fStartTime').value = duty.startTime ? duty.startTime.substring(0,16) : '';
+            document.getElementById('fEndTime').value = duty.endTime ? duty.endTime.substring(0,16) : '';
+            document.getElementById('fUnitName').value = duty.unitName || 'СКОПА';
+            document.getElementById('fWeapons').value = duty.weapons || '';
+            document.getElementById('fDutyOfficer').value = duty.dutyOfficer || '';
+            document.getElementById('fReportSummary').value = duty.reportSummary || '';
+            document.getElementById('fTotalSorties').value = duty.totalSorties ?? 0;
+            document.getElementById('fCombatSorties').value = duty.combatSorties ?? 0;
+            document.getElementById('fLosses').value = duty.losses ?? 0;
+            document.getElementById('fDestructions').value = duty.destructions ?? 0;
+            document.getElementById('fNtp').value = duty.ntp ?? 0;
+            setSelectValue('fCommander', duty.commander);
+            setSelectValue('fPilot', duty.pilot);
+            setSelectValue('fNavigator', duty.navigator);
+            setSelectValue('fTechnician', duty.technician);
+            setSelectValue('fDriverElectrician', duty.driverElectrician);
+            updateCharCounter();
+            openModal('formModal');
+        };
+
+        window.openEditModal = function(id) {
+            const duty = allDuties.find(d => d.id === id);
+            if (!duty) return;
+            document.getElementById('formModalTitle').textContent = '✏️ Редагувати чергування';
+            document.getElementById('editId').value = id;
+            document.getElementById('fStartTime').value = duty.startTime ? duty.startTime.substring(0,16) : '';
+            document.getElementById('fEndTime').value = duty.endTime ? duty.endTime.substring(0,16) : '';
+            document.getElementById('fUnitName').value = duty.unitName || 'СКОПА';
+            document.getElementById('fWeapons').value = duty.weapons || '';
+            document.getElementById('fDutyOfficer').value = duty.dutyOfficer || '';
+            document.getElementById('fReportSummary').value = duty.reportSummary || '';
+            document.getElementById('fTotalSorties').value = duty.totalSorties ?? 0;
+            document.getElementById('fCombatSorties').value = duty.combatSorties ?? 0;
+            document.getElementById('fLosses').value = duty.losses ?? 0;
+            document.getElementById('fDestructions').value = duty.destructions ?? 0;
+            document.getElementById('fNtp').value = duty.ntp ?? 0;
+            setSelectValue('fCommander', duty.commander);
+            setSelectValue('fPilot', duty.pilot);
+            setSelectValue('fNavigator', duty.navigator);
+            setSelectValue('fTechnician', duty.technician);
+            setSelectValue('fDriverElectrician', duty.driverElectrician);
+            updateCharCounter();
+            openModal('formModal');
+        };
+
+        function setSelectValue(selectId, value) {
+            const sel = document.getElementById(selectId);
+            if (!sel) return;
+            if (value) {
+                const exists = Array.from(sel.options).some(opt => opt.value === value);
+                if (!exists) {
+                    const opt = document.createElement('option');
+                    opt.value = value;
+                    opt.textContent = value;
+                    sel.appendChild(opt);
+                }
+                sel.value = value;
+            } else {
+                sel.value = '';
+            }
+        }
+
+
+        window.saveDuty = async function() {
+            const id = document.getElementById('editId').value;
+            const commander = document.getElementById('fCommander').value;
+            const pilot = document.getElementById('fPilot').value;
+            const navigator = document.getElementById('fNavigator').value;
+            const technician = document.getElementById('fTechnician').value;
+            const driverElectrician = document.getElementById('fDriverElectrician').value;
+
+            const body = {
+                startTime: document.getElementById('fStartTime').value,
+                endTime: document.getElementById('fEndTime').value,
+                unitName: document.getElementById('fUnitName').value.trim() || 'СКОПА',
+                commander: commander,
+                pilot: pilot,
+                navigator: navigator,
+                technician: technician,
+                driverElectrician: driverElectrician,
+                weapons: document.getElementById('fWeapons').value.trim(),
+                dutyOfficer: document.getElementById('fDutyOfficer').value.trim(),
+                reportSummary: document.getElementById('fReportSummary').value.trim(),
+                totalSorties: parseInt(document.getElementById('fTotalSorties').value) || 0,
+                combatSorties: parseInt(document.getElementById('fCombatSorties').value) || 0,
+                losses: parseInt(document.getElementById('fLosses').value) || 0,
+                destructions: parseInt(document.getElementById('fDestructions').value) || 0,
+                ntp: parseInt(document.getElementById('fNtp').value) || 0
+            };
+
+            if (!body.startTime || !body.endTime) {
+                showToast('Вкажіть час початку та кінця', 'err');
+                return;
+            }
+            if (body.startTime > body.endTime) {
+                showToast('Початок не може бути пізніше кінця', 'err');
+                return;
+            }
+
+            const url = id ? `/combat-duty/api/${id}` : '/combat-duty/api';
+            const method = id ? 'PUT' : 'POST';
+            try {
+                const res = await fetch(url, {
+                    method: method,
+                    headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify(body)
+                });
+                const text = await res.text();
+                if (res.ok) {
+                    closeModal('formModal');
+                    currentPage = 0;
+                    loadDuties();
+                    showToast(id ? 'Чергування оновлено' : 'Чергування додано', 'ok');
+                } else {
+                    showToast('Помилка: ' + text, 'err');
+                }
+            } catch(e) {
+                showToast('Помилка мережі', 'err');
+            }
+        };
+
+        let deleteTargetId = null;
+
+        window.confirmDelete = function(id) {
+            // Знаходимо чергування для відображення в повідомленні
+            const duty = allDuties.find(d => d.id === id);
+            const name = duty ? `чергування №${id}` : 'цей запис';
+            document.getElementById('confirmDeleteMessage').textContent =
+                `Ви впевнені, що хочете видалити ${name}? Цю дію неможливо скасувати.`;
+            deleteTargetId = id;
+            openModal('confirmDeleteModal');
+        };
+
+// Обробник кнопки "Видалити" в модальному вікні
+        document.getElementById('confirmDeleteBtn').addEventListener('click', async function() {
+            if (!deleteTargetId) return;
+            closeModal('confirmDeleteModal');
+            try {
+                const res = await fetch(`/combat-duty/api/${deleteTargetId}`, { method: 'DELETE' });
+                if (res.ok) {
+                    currentPage = 0;
+                    loadDuties();
+                    showToast('Видалено', 'ok');
+                } else {
+                    const err = await res.text();
+                    showToast('Помилка видалення: ' + err, 'err');
+                }
+            } catch (e) {
+                showToast('Помилка мережі', 'err');
+            }
+            deleteTargetId = null;
+        });
+
+        // ===== ДОПОМІЖНІ =====
+        window.escapeHtml = function(str) {
+            if (!str) return '';
+            return str.replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[m]);
+        };
+
+        window.openModal = function(id) {
+            document.getElementById(id).classList.add('open');
+        };
+        window.closeModal = function(id) {
+            document.getElementById(id).classList.remove('open');
+        };
+
+        window.showToast = function(msg, type) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.className = `toast ${type} show`;
+            setTimeout(() => t.classList.remove('show'), 3000);
+        };
+
+        window.exportDocx = function(id) {
+            window.open('/combat-duty/api/' + id + '/export/docx', '_blank');
+        };
+
+        // ===== ІНІЦІАЛІЗАЦІЯ =====
+        updateCurrentDateDisplay();
+        loadFilters();
+        loadDuties();
+        loadPersonnelForSelects();
+
+        console.log('✅ Combat-duty ініціалізовано. Фільтр працює за полем "початок" (startTime)');
+    })();
+</script>
+</body>
+</html>

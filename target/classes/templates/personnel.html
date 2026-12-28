@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+<!--    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">-->
+    <title>Особовий склад</title>
+    <link th:replace="~{fragments :: sidebar-css}">
+    <style>
+        /* ===== CSS ЗМІННІ ===== */
+        :root {
+            --bg-body: #f0f2f5;
+            --bg-card: #ffffff;
+            --bg-toolbar: #ffffff;
+            --bg-header: #1a237e;             /* синій */
+            --bg-header-light: #283593;
+            --bg-input: #ffffff;
+            --bg-editable: #f8f9fa;
+            --bg-hover: #f5f9ff;
+            --bg-modal: rgba(0,0,0,0.5);
+            --bg-detail: #ffffff;
+            --bg-detail-header: #1a237e;
+            --bg-add-row: #f5f7fa;
+            --bg-dynamic: #f5f7fa;
+            --bg-stat: #ffffff;
+            --text-primary: #222222;
+            --text-secondary: #555555;
+            --text-light: #888888;
+            --text-white: #ffffff;
+            --text-muted: #666666;
+            --border-color: #e0e0e0;
+            --border-light: #f0f0f0;
+            --shadow-color: rgba(0,0,0,0.1);
+            --shadow-strong: rgba(0,0,0,0.2);
+            --shadow-light: rgba(0,0,0,0.05);
+            --btn-primary-bg: #1565c0;
+            --btn-primary-hover: #0d47a1;
+            --btn-success-bg: #2e7d32;
+            --btn-success-hover: #1b5e20;
+            --btn-warning-bg: #e65100;
+            --btn-warning-hover: #bf360c;
+            --btn-danger-bg: #c62828;
+            --btn-danger-hover: #b71c1c;
+            --toast-success: #2e7d32;
+            --toast-error: #c62828;
+            --stat-num-color: #1976d2;
+            --detail-label-color: #888;
+            --detail-value-bg: #f5f7fa;
+            --detail-tab-color: #666;
+            --detail-tab-active: #1a237e;
+            --detail-close-color: #fff;
+            --btn-print: #607d8b;
+            --btn-print-hover: #546e7a;
+        }
+
+        /* Темна тема */
+        body.dark-theme {
+            --bg-body: #1e1e24;
+            --bg-card: #2d2d35;
+            --bg-toolbar: #2d2d35;
+            --bg-header: #2a2a3a;             /* синьо-сірий, як у інших сторінках */
+            --bg-header-light: #3a3a4a;
+            --bg-input: #3a3a44;
+            --bg-editable: #3a3a44;
+            --bg-hover: #3a3a44;
+            --bg-modal: rgba(0,0,0,0.7);
+            --bg-detail: #2d2d35;
+            --bg-detail-header: #2a2a3a;
+            --bg-add-row: #3a3a44;
+            --bg-dynamic: #3a3a44;
+            --bg-stat: #2d2d35;
+            --text-primary: #e8e8ec;
+            --text-secondary: #b0b0b8;
+            --text-light: #88888f;
+            --text-white: #ffffff;
+            --text-muted: #a0a0a8;
+            --border-color: #3d3d48;
+            --border-light: #3d3d48;
+            --shadow-color: rgba(0,0,0,0.4);
+            --shadow-strong: rgba(0,0,0,0.5);
+            --shadow-light: rgba(0,0,0,0.3);
+            --btn-primary-bg: #2a4a7a;
+            --btn-primary-hover: #3a5a8a;
+            --btn-success-bg: #2a4a2a;
+            --btn-success-hover: #3a5a3a;
+            --btn-warning-bg: #7a5a2a;
+            --btn-warning-hover: #8a6a3a;
+            --btn-danger-bg: #6a2a3a;
+            --btn-danger-hover: #7a3a4a;
+            --stat-num-color: #5a8ac5;
+            --detail-label-color: #a0a0a8;
+            --detail-value-bg: #3a3a44;
+            --detail-tab-color: #a0a0a8;
+            --detail-tab-active: #90caf9;
+            --detail-close-color: #90caf9;
+            --btn-print: #4a5a6a;
+            --btn-print-hover: #5a6a7a;
+        }
+
+        /* ===== АНІМАЦІЯ ПОЯВИ ===== */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeInRow {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .toolbar { animation: fadeIn 0.4s ease forwards; opacity: 0; }
+        .stats-row { animation: fadeIn 0.4s ease forwards; opacity: 0; animation-delay: 0.05s; }
+        .table-tabs { animation: fadeIn 0.4s ease forwards; opacity: 0; animation-delay: 0.08s; }
+        .table-section.visible .table-wrap { animation: fadeIn 0.5s ease forwards; opacity: 0; animation-delay: 0.10s; }
+        .load-more-container { animation: fadeIn 0.4s ease forwards; opacity: 0; animation-delay: 0.15s; }
+        .pagination { animation: fadeIn 0.4s ease forwards; opacity: 0; animation-delay: 0.20s; }
+
+        /* Анімація рядків для короткої таблиці */
+        #shortBody tr {
+            animation: fadeInRow 0.3s ease forwards;
+            opacity: 0;
+        }
+        #shortBody tr:nth-child(1) { animation-delay: 0.02s; }
+        #shortBody tr:nth-child(2) { animation-delay: 0.04s; }
+        #shortBody tr:nth-child(3) { animation-delay: 0.06s; }
+        #shortBody tr:nth-child(4) { animation-delay: 0.08s; }
+        #shortBody tr:nth-child(5) { animation-delay: 0.10s; }
+        #shortBody tr:nth-child(6) { animation-delay: 0.12s; }
+        #shortBody tr:nth-child(7) { animation-delay: 0.14s; }
+        #shortBody tr:nth-child(8) { animation-delay: 0.16s; }
+        #shortBody tr:nth-child(9) { animation-delay: 0.18s; }
+        #shortBody tr:nth-child(10) { animation-delay: 0.20s; }
+        #shortBody tr:nth-child(11) { animation-delay: 0.22s; }
+        #shortBody tr:nth-child(12) { animation-delay: 0.24s; }
+        #shortBody tr:nth-child(13) { animation-delay: 0.26s; }
+        #shortBody tr:nth-child(14) { animation-delay: 0.28s; }
+        #shortBody tr:nth-child(15) { animation-delay: 0.30s; }
+        #shortBody tr:nth-child(16) { animation-delay: 0.32s; }
+        #shortBody tr:nth-child(17) { animation-delay: 0.34s; }
+        #shortBody tr:nth-child(18) { animation-delay: 0.36s; }
+        #shortBody tr:nth-child(19) { animation-delay: 0.38s; }
+        #shortBody tr:nth-child(20) { animation-delay: 0.40s; }
+
+        /* Анімація рядків для повної таблиці */
+        #fullBody tr {
+            animation: fadeInRow 0.3s ease forwards;
+            opacity: 0;
+        }
+        #fullBody tr:nth-child(1) { animation-delay: 0.02s; }
+        #fullBody tr:nth-child(2) { animation-delay: 0.04s; }
+        #fullBody tr:nth-child(3) { animation-delay: 0.06s; }
+        #fullBody tr:nth-child(4) { animation-delay: 0.08s; }
+        #fullBody tr:nth-child(5) { animation-delay: 0.10s; }
+        #fullBody tr:nth-child(6) { animation-delay: 0.12s; }
+        #fullBody tr:nth-child(7) { animation-delay: 0.14s; }
+        #fullBody tr:nth-child(8) { animation-delay: 0.16s; }
+        #fullBody tr:nth-child(9) { animation-delay: 0.18s; }
+        #fullBody tr:nth-child(10) { animation-delay: 0.20s; }
+        #fullBody tr:nth-child(11) { animation-delay: 0.22s; }
+        #fullBody tr:nth-child(12) { animation-delay: 0.24s; }
+        #fullBody tr:nth-child(13) { animation-delay: 0.26s; }
+        #fullBody tr:nth-child(14) { animation-delay: 0.28s; }
+        #fullBody tr:nth-child(15) { animation-delay: 0.30s; }
+        #fullBody tr:nth-child(16) { animation-delay: 0.32s; }
+        #fullBody tr:nth-child(17) { animation-delay: 0.34s; }
+        #fullBody tr:nth-child(18) { animation-delay: 0.36s; }
+        #fullBody tr:nth-child(19) { animation-delay: 0.38s; }
+        #fullBody tr:nth-child(20) { animation-delay: 0.40s; }
+
+        /* Анімація рядків для архівної таблиці */
+        #archivedBody tr {
+            animation: fadeInRow 0.3s ease forwards;
+            opacity: 0;
+        }
+        #archivedBody tr:nth-child(1) { animation-delay: 0.02s; }
+        #archivedBody tr:nth-child(2) { animation-delay: 0.04s; }
+        #archivedBody tr:nth-child(3) { animation-delay: 0.06s; }
+        #archivedBody tr:nth-child(4) { animation-delay: 0.08s; }
+        #archivedBody tr:nth-child(5) { animation-delay: 0.10s; }
+        #archivedBody tr:nth-child(6) { animation-delay: 0.12s; }
+        #archivedBody tr:nth-child(7) { animation-delay: 0.14s; }
+        #archivedBody tr:nth-child(8) { animation-delay: 0.16s; }
+        #archivedBody tr:nth-child(9) { animation-delay: 0.18s; }
+        #archivedBody tr:nth-child(10) { animation-delay: 0.20s; }
+        #archivedBody tr:nth-child(11) { animation-delay: 0.22s; }
+        #archivedBody tr:nth-child(12) { animation-delay: 0.24s; }
+        #archivedBody tr:nth-child(13) { animation-delay: 0.26s; }
+        #archivedBody tr:nth-child(14) { animation-delay: 0.28s; }
+        #archivedBody tr:nth-child(15) { animation-delay: 0.30s; }
+        #archivedBody tr:nth-child(16) { animation-delay: 0.32s; }
+        #archivedBody tr:nth-child(17) { animation-delay: 0.34s; }
+        #archivedBody tr:nth-child(18) { animation-delay: 0.36s; }
+        #archivedBody tr:nth-child(19) { animation-delay: 0.38s; }
+        #archivedBody tr:nth-child(20) { animation-delay: 0.40s; }
+
+        /* ===== ОСНОВНІ СТИЛІ ===== */
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            margin: 0;
+            background: var(--bg-body);
+            color: var(--text-primary);
+            transition: background 0.3s, color 0.3s;
+        }
+
+        .btn-print {
+            background: var(--btn-print);
+            color: white;
+        }
+        .btn-print:hover { background: var(--btn-print-hover); }
+
+        .dark-theme .btn-print {
+            background: var(--btn-print);
+            color: white;
+        }
+        .dark-theme .btn-print:hover { background: var(--btn-print-hover); }
+
+        .container { padding: 16px 20px; }
+
+        /* ===== ТУЛБАР ===== */
+        .toolbar {
+            background: var(--bg-toolbar);
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            box-shadow: 0 1px 4px var(--shadow-color);
+            transition: background 0.3s, box-shadow 0.3s;
+        }
+        .toolbar input {
+            padding: 7px 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            font-size: 13px;
+            font-family: inherit;
+            width: 220px;
+            background: var(--bg-input);
+            color: var(--text-primary);
+            transition: border-color 0.2s, background 0.3s, color 0.3s;
+        }
+
+        /* ===== СТИЛІ КНОПОК З АНІМАЦІЄЮ ===== */
+        .btn {
+            padding: 6px 14px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            line-height: 1.4;
+            box-shadow: 0 1px 2px var(--shadow-light);
+        }
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px var(--shadow-color);
+        }
+        .btn:active {
+            transform: translateY(1px);
+        }
+        .btn i { line-height: 1; }
+
+        .btn-primary {
+            background: var(--btn-primary-bg);
+            color: var(--text-white);
+        }
+        .btn-primary:hover { background: var(--btn-primary-hover); }
+
+        .btn-success {
+            background: var(--btn-success-bg);
+            color: var(--text-white);
+        }
+        .btn-success:hover { background: var(--btn-success-hover); }
+
+        .btn-warning {
+            background: var(--btn-warning-bg);
+            color: var(--text-white);
+        }
+        .btn-warning:hover { background: var(--btn-warning-hover); }
+
+        .btn-danger {
+            background: var(--btn-danger-bg);
+            color: var(--text-white);
+        }
+        .btn-danger:hover { background: var(--btn-danger-hover); }
+
+        .btn-sm { padding: 4px 9px; font-size: 11px; }
+
+        /* ===== ВКЛАДКИ ===== */
+        .table-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            padding: 7px 18px;
+            border: 2px solid var(--bg-header);
+            border-radius: 6px;
+            background: var(--bg-card);
+            color: #919191;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .tab-btn.active {
+            background: var(--bg-header);
+            color: var(--text-white);
+        }
+        .tab-btn:hover:not(.active) {
+            background: var(--bg-hover);
+        }
+
+        .table-section { display: none; }
+        .table-section.visible { display: block; }
+
+        /* ===== ТАБЛИЦІ ===== */
+        .table-wrap {
+            overflow: auto;
+            max-height: 75vh;
+            position: relative;
+            border-radius: 8px;
+            box-shadow: 0 1px 4px var(--shadow-color);
+            transition: box-shadow 0.3s;
+        }
+        .table-wrap table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--bg-card);
+            transition: background 0.3s;
+        }
+        /* Фіксація заголовка */
+        .table-wrap table thead {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .table-wrap table thead th {
+            background: var(--bg-header);
+            color: var(--text-white);
+            padding: 9px 8px;
+            font-size: 12px;
+            font-weight: 600;
+            text-align: center;
+            white-space: nowrap;
+            cursor: pointer;
+            user-select: none;
+            border-bottom: 1px solid var(--bg-header);
+            transition: background 0.3s;
+        }
+        .table-wrap table thead th:hover {
+            background: var(--bg-hover);
+        }
+        .table-wrap table thead th.sort-asc::after {
+            content: ' ▲';
+            font-size: 10px;
+        }
+        .table-wrap table thead th.sort-desc::after {
+            content: ' ▼';
+            font-size: 10px;
+        }
+
+        .table-wrap table td {
+            padding: 7px 8px;
+            font-size: 12px;
+            border-bottom: 1px solid var(--border-light);
+            color: var(--text-primary);
+            transition: border-color 0.3s, color 0.3s;
+        }
+        .table-wrap table tr:hover td {
+            background: var(--bg-hover);
+        }
+        .table-wrap table tr:last-child td { border-bottom: none; }
+        .actions-col {
+            white-space: nowrap;
+            text-align: center;
+        }
+
+        /* ===== СТАТИСТИКА ===== */
+        .stats-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+            width: 100%;
+        }
+        .stat-card {
+            background: var(--bg-stat);
+            border-radius: 8px;
+            padding: 10px 16px;
+            text-align: center;
+            box-shadow: 0 1px 4px var(--shadow-color);
+            min-width: 100px;
+            transition: background 0.3s, box-shadow 0.3s;
+        }
+        .stat-card .num {
+            font-size: 26px;
+            font-weight: bold;
+            color: var(--stat-num-color);
+            transition: color 0.3s;
+        }
+        .stat-card .lbl {
+            font-size: 11px;
+            color: var(--text-secondary);
+            transition: color 0.3s;
+        }
+
+        /* ===== МОДАЛЬНІ ВІКНА ===== */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: var(--bg-modal);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.3s;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal {
+            background: var(--bg-card);
+            border-radius: 10px;
+            padding: 24px;
+            width: 580px;
+            max-width: 96vw;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 8px 32px var(--shadow-strong);
+            transition: background 0.3s, box-shadow 0.3s;
+        }
+        .modal h2 {
+            margin: 0 0 18px;
+            font-size: 17px;
+            color: var(--text-primary);
+            transition: color 0.3s;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-bottom: 12px;
+        }
+        label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            transition: color 0.3s;
+        }
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            padding: 7px 9px;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            font-size: 13px;
+            font-family: inherit;
+            background: var(--bg-input);
+            color: var(--text-primary);
+            transition: border-color 0.2s, background 0.3s, color 0.3s;
+        }
+        .form-group textarea { height: 80px; resize: vertical; }
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 18px;
+        }
+
+        .confirm-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: var(--bg-modal);
+            z-index: 1100;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.3s;
+        }
+        .confirm-overlay.open { display: flex; }
+        .confirm-box {
+            background: var(--bg-card);
+            border-radius: 10px;
+            padding: 24px;
+            width: 340px;
+            box-shadow: 0 8px 32px var(--shadow-strong);
+            transition: background 0.3s, box-shadow 0.3s;
+        }
+        .confirm-box p {
+            margin: 0 0 16px;
+            color: var(--text-primary);
+        }
+        .confirm-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 10px 18px;
+            border-radius: 6px;
+            color: white;
+            font-size: 13px;
+            font-weight: 600;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 9999;
+        }
+        .toast.show { opacity: 1; }
+        .toast.success { background: var(--toast-success); }
+        .toast.error   { background: var(--toast-error); }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-light);
+            transition: color 0.3s;
+        }
+
+        /* ===== ПАГІНАЦІЯ ===== */
+        .pagination {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 0;
+        }
+        .pagination button {
+            padding: 4px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background: var(--bg-card);
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 13px;
+            color: var(--text-primary);
+        }
+        .pagination button:hover:not(:disabled) {
+            background: var(--bg-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 2px 6px var(--shadow-color);
+        }
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .pagination .page-info {
+            font-size: 13px;
+            color: var(--text-secondary);
+            padding: 4px 8px;
+        }
+
+        /* ===== КНОПКА "ЗАВАНТАЖИТИ ЩЕ" ===== */
+        .load-more-container {
+            display: flex;
+            justify-content: center;
+            margin-top: 8px;
+        }
+
+        /* ===== АДАПТИВ ===== */
+        @media (max-width: 768px) {
+            .toolbar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .stats-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .stat-card {
+                min-width: 80px;
+                padding: 8px 12px;
+            }
+            .stat-card .num {
+                font-size: 20px;
+            }
+            .modal {
+                padding: 16px;
+                width: 100%;
+            }
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            .table-wrap {
+                max-height: 50vh;
+            }
+        }
+
+        /* ===== ДРУК ===== */
+        @media print {
+            .sidebar,
+            .toolbar,
+            .stats-row,
+            .no-print,
+            .btn,
+            .btn-print,
+            .btn-success,
+            .btn-primary,
+            .pagination,
+            .load-more-container,
+            .table-tabs {
+                display: none !important;
+            }
+            body {
+                background: white !important;
+                color: black !important;
+                font-size: 10px !important;
+            }
+            .main-content {
+                margin-left: 0 !important;
+                padding: 0 !important;
+            }
+            .container {
+                padding: 10px !important;
+            }
+            .table-wrap {
+                overflow: visible !important;
+                box-shadow: none !important;
+                border: 1px solid #ccc !important;
+                border-radius: 0 !important;
+                max-height: none !important;
+            }
+            .table-wrap table {
+                background: white !important;
+            }
+            .table-wrap table thead {
+                position: static !important;
+                background: #1a237e !important;
+                color: white !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .table-wrap table thead th {
+                background: #1a237e !important;
+                color: white !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                border: 1px solid #1a237e !important;
+            }
+            .table-wrap table td {
+                color: black !important;
+                border-bottom: 1px solid #ddd !important;
+            }
+            .table-wrap table tr {
+                page-break-inside: avoid;
+            }
+            .table-section {
+                display: none !important;
+            }
+            .table-section.visible {
+                display: block !important;
+            }
+            .stat-card {
+                background: #f5f5f5 !important;
+                border: 1px solid #ddd !important;
+                box-shadow: none !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .stat-card .num {
+                color: #1976d2 !important;
+            }
+            .stat-card .lbl {
+                color: #555 !important;
+            }
+            .dark-theme .stat-card {
+                background: #f5f5f5 !important;
+            }
+            .dark-theme .stat-card .num {
+                color: #1976d2 !important;
+            }
+            .dark-theme .stat-card .lbl {
+                color: #555 !important;
+            }
+            .dark-theme td {
+                color: black !important;
+                background: white !important;
+            }
+            .dark-theme thead {
+                background: #1a237e !important;
+                color: white !important;
+            }
+            .dark-theme thead th {
+                background: #1a237e !important;
+                color: white !important;
+            }
+            .tab-btn {
+                display: none !important;
+            }
+            @page {
+                size: landscape;
+                margin: 8mm 6mm 8mm 6mm;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="layout">
+    <div th:replace="~{fragments :: sidebar('personnel')}"></div>
+    <div class="main-content">
+        <div class="container">
+            <div class="toolbar">
+                <input type="text" id="searchInput" placeholder="🔍 Пошук за прізвищем...">
+                <button class="btn btn-success" onclick="openAddModal()">+ Додати особу</button>
+                <button class="btn btn-primary" onclick="exportXlsx()">📤 Експорт xlsx</button>
+                <button class="btn btn-print" onclick="window.print()"><i class="fas fa-print"></i> Друк</button>
+            </div>
+
+            <!-- СТАТИСТИКА (зліва) -->
+            <div class="stats-row">
+                <div class="stat-card"><div class="num" id="statsTotal">—</div><div class="lbl">В особовому складі</div></div>
+                <div class="stat-card"><div class="num" style="color:#1565c0" id="statsOfficers">—</div><div class="lbl">Офіцерів</div></div>
+                <div class="stat-card"><div class="num" style="color:#6a1b9a" id="statsSergeants">—</div><div class="lbl">Сержантів</div></div>
+                <div class="stat-card"><div class="num" style="color:#2e7d32" id="statsSoldiers">—</div><div class="lbl">Солдат</div></div>
+                <div class="stat-card"><div class="num" style="color:#888" id="statsArchived">—</div><div class="lbl">Архів</div></div>
+            </div>
+
+            <!-- ВКЛАДКИ -->
+            <div class="table-tabs">
+                <button class="tab-btn active" onclick="switchTab('short')">📋 Коротка таблиця</button>
+                <button class="tab-btn" onclick="switchTab('full')">📄 Повна таблиця</button>
+                <button class="tab-btn" onclick="switchTab('archived')">📁 Архів</button>
+            </div>
+
+            <!-- КОРОТКА ТАБЛИЦЯ -->
+            <div class="table-section visible" id="shortTable">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th style="width:40px" data-col="num" onclick="sortBy('num')">№</th>
+                            <th style="width:125px;" data-col="rank" onclick="sortBy('rank')">Звання</th>
+                            <th data-col="name" onclick="sortBy('name')">ПІБ</th>
+                            <th data-col="position" onclick="sortBy('position')">Повна посада</th>
+                            <th style="width:60px" class="no-print">Дії</th>
+                        </tr>
+                        </thead>
+                        <tbody id="shortBody">
+                        <tr><td colspan="5" class="empty-state">Завантаження...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ПОВНА ТАБЛИЦЯ -->
+            <div class="table-section" id="fullTable">
+                <div class="table-wrap">
+                    <table style="min-width:4400px">
+                        <thead>
+                        <tr>
+                            <th style="width:36px" data-col="num" onclick="sortBy('num')">№</th>
+                            <th style="width:90px" data-col="status" onclick="sortBy('status')">Статус</th>
+                            <th style="width:100px" data-col="rank" onclick="sortBy('rank')">Звання</th>
+                            <th style="width:160px" data-col="name" onclick="sortBy('name')">ПІБ</th>
+                            <th style="width:100px" data-col="phone" onclick="sortBy('phone')">Телефон</th>
+                            <th style="width:100px" data-col="birth" onclick="sortBy('birth')">Дата народж.</th>
+                            <th style="width:50px" data-col="age" onclick="sortBy('age')">Вік</th>
+                            <th style="width:100px" data-col="taxId" onclick="sortBy('taxId')">ІПН</th>
+                            <th style="width:80px" data-col="blood" onclick="sortBy('blood')">Група крові</th>
+                            <th style="width:90px">Паспорт серія</th>
+                            <th style="width:90px">Паспорт №</th>
+                            <th style="width:80px">Вод. серія</th>
+                            <th style="width:90px">Вод. №</th>
+                            <th style="width:90px">Вод. категорія</th>
+                            <th style="width:160px">Адреса реєстрації</th>
+                            <th style="width:160px">Адреса проживання</th>
+                            <th style="width:100px" data-col="marital" onclick="sortBy('marital')">Сімейний стан</th>
+                            <th style="width:120px">Дружина/Чоловік</th>
+                            <th style="width:160px">Адреса сім'ї</th>
+                            <th style="width:80px">Освіта рівень</th>
+                            <th style="width:100px" data-col="degree" onclick="sortBy('degree')">Ступінь</th>
+                            <th style="width:140px">Заклад освіти</th>
+                            <th style="width:120px">Спеціальність</th>
+                            <th style="width:90px">Початок</th>
+                            <th style="width:90px">Кінець</th>
+                            <th style="width:90px">Диплом №</th>
+                            <th style="width:120px" data-col="position" onclick="sortBy('position')">Посада кор.</th>
+                            <th style="width:180px">Посада повна</th>
+                            <th style="width:120px">Військова частина</th>
+                            <th style="width:60px" data-col="vos" onclick="sortBy('vos')">ВОС</th>
+                            <th style="width:80px">Тариф</th>
+                            <th style="width:100px" data-col="draftDate" onclick="sortBy('draftDate')">Дата призову</th>
+                            <th style="width:140px">Ким призваний</th>
+                            <th style="width:120px">Область призову</th>
+                            <th style="width:120px">Місто/Сел. призову</th>
+                            <th style="width:100px">Дата зарахув.</th>
+                            <th style="width:120px">Наказ зарахув.</th>
+                            <th style="width:100px">УБД №</th>
+                            <th style="width:100px">УБД дата</th>
+                            <th style="width:100px">Форма допуску</th>
+                            <th style="width:100px">Ф-Наказ</th>
+                            <th style="width:100px">Ф-Дата</th>
+                            <th style="width:100px" data-col="serviceFor" onclick="sortBy('serviceFor')">Служба за</th>
+                            <th style="width:70px">Розм. взуття</th>
+                            <th style="width:70px">Розм. форми</th>
+                            <th style="width:70px">Розм. гол. убору</th>
+                            <th style="width:120px">Модель зброї</th>
+                            <th style="width:100px">Серійний №</th>
+                            <th style="width:80px">Штик-багнет</th>
+                            <th style="width:80px">Магазини</th>
+                            <th style="width:80px">Калібр</th>
+                            <th style="width:100px">Дата видачі</th>
+                            <th style="width:50px" data-col="children" onclick="sortBy('children')">Діти</th>
+                            <th style="width:200px">Примітка</th>
+                            <th style="width:60px" class="no-print">Дії</th>
+                        </tr>
+                        </thead>
+                        <tbody id="fullBody">
+                        <tr><td colspan="55" class="empty-state">Завантаження...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- АРХІВНА ТАБЛИЦЯ -->
+            <div class="table-section" id="archivedTable">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th style="width:40px" data-col="num" onclick="sortArchivedBy('num')">№</th>
+                            <th style="width:125px;" data-col="rank" onclick="sortArchivedBy('rank')">Звання</th>
+                            <th data-col="name" onclick="sortArchivedBy('name')">ПІБ</th>
+                            <th data-col="position" onclick="sortArchivedBy('position')">Повна посада</th>
+                            <th style="width:60px" class="no-print">Дії</th>
+                        </tr>
+                        </thead>
+                        <tbody id="archivedBody">
+                        <tr><td colspan="5" class="empty-state">Завантаження...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- КНОПКА "ЗАВАНТАЖИТИ ЩЕ" -->
+            <div class="load-more-container no-print">
+                <button class="btn btn-primary" id="loadMoreBtn" onclick="loadMore()">Завантажити ще</button>
+            </div>
+
+            <!-- ПАГІНАЦІЯ -->
+            <div class="pagination" id="pagination"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== МОДАЛЬНЕ ВІКНО ===== -->
+<div class="modal-overlay" id="formModal">
+    <div class="modal">
+        <h2 id="modalTitle">Додати особу</h2>
+        <input type="hidden" id="editId">
+        <div class="form-row">
+            <div class="form-group">
+                <label>Порядковий номер *</label>
+                <input type="number" id="fPersonnelNumber" placeholder="1" required min="1">
+            </div>
+            <div class="form-group">
+                <label>Статус *</label>
+                <select id="fPersonnelStatus" required>
+                    <option value="">— оберіть —</option>
+                    <option value="В особовому складі">В особовому складі</option>
+                    <option value="Не в особовому складі">Не в особовому складі</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Прізвище *</label>
+                <input type="text" id="fLastName" placeholder="Шепрук" required>
+            </div>
+            <div class="form-group">
+                <label>Ім'я *</label>
+                <input type="text" id="fFirstName" placeholder="Олександр" required>
+            </div>
+        </div>
+        <div class="form-group">
+            <label>По батькові</label>
+            <input type="text" id="fMiddleName" placeholder="Васильович">
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Звання</label>
+                <select id="fRank">
+                    <option value="">— не вказано —</option>
+                    <option>Солдат</option>
+                    <option>Старший солдат</option>
+                    <option>Молодший сержант</option>
+                    <option>Сержант</option>
+                    <option>Старший сержант</option>
+                    <option>Головний сержант</option>
+                    <option>Штаб-сержант</option>
+                    <option>Майстер-сержант</option>
+                    <option>Молодший лейтенант</option>
+                    <option>Лейтенант</option>
+                    <option>Старший лейтенант</option>
+                    <option>Капітан</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Коротка посада</label>
+                <input type="text" id="fPosition" placeholder="Оператор БПЛА">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Повна посада</label>
+            <textarea id="fFullPosition" placeholder="Оператор безпілотних літальних апаратів..."></textarea>
+        </div>
+
+        <div class="modal-actions">
+            <button class="btn" onclick="closeModal('formModal')" style="background:#eee">Скасувати</button>
+            <button class="btn btn-primary" onclick="savePerson()">Зберегти</button>
+        </div>
+    </div>
+</div>
+
+<!-- ПІДТВЕРДЖЕННЯ ВИДАЛЕННЯ -->
+<div class="confirm-overlay" id="confirmModal">
+    <div class="confirm-box">
+        <p id="confirmText">Видалити особу?</p>
+        <div class="confirm-actions">
+            <button class="btn" onclick="closeModal('confirmModal')" style="background:#eee">Скасувати</button>
+            <button class="btn btn-danger" id="confirmBtn">Видалити</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+    // ===== ГЛОБАЛЬНІ ЗМІННІ =====
+    let activePersonnel = [];
+    let archivedPersonnel = [];
+    let sortCol = 'num';
+    let sortDir = 1;
+    let sortArchivedCol = 'num';
+    let sortArchivedDir = 1;
+    let currentTab = 'short';
+    let currentPage = 0;
+    let pageSize = 20;
+    let totalElements = 0;
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+
+    function val(v) {
+        return v || '—';
+    }
+
+    function calcAge(dateStr) {
+        if (!dateStr) return '—';
+        const birth = new Date(dateStr);
+        const today = new Date();
+        let age = today.getFullYear() - birth.getFullYear();
+        const m = today.getMonth() - birth.getMonth();
+        if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
+        return age;
+    }
+
+    // ===== ЗАВАНТАЖЕННЯ ДАНИХ =====
+    async function loadPersonnel() {
+        try {
+            const activeRes = await fetch(`/personnel/api?page=${currentPage}&size=${pageSize}`);
+            if (!activeRes.ok) { showToast('Помилка завантаження активних', 'error'); return; }
+            const activePage = await activeRes.json();
+            activePersonnel = activePage.content || [];
+            totalElements = activePage.totalElements || 0;
+
+            const archivedRes = await fetch('/personnel/api/archived');
+            if (!archivedRes.ok) { showToast('Помилка завантаження архіву', 'error'); return; }
+            archivedPersonnel = await archivedRes.json();
+
+            await loadStats();
+
+            sortCol = 'num';
+            sortDir = 1;
+            sortArchivedCol = 'num';
+            sortArchivedDir = 1;
+
+            applyFilters();
+            renderArchivedTable();
+            renderPagination();
+            updateLoadMoreButton();
+        } catch(err) {
+            console.error(err);
+            showToast('Помилка завантаження', 'error');
+        }
+    }
+
+    async function loadStats() {
+        try {
+            const res = await fetch('/personnel/api/stats');
+            if (!res.ok) return;
+            const stats = await res.json();
+            document.getElementById('statsTotal').textContent = stats.total || 0;
+            document.getElementById('statsOfficers').textContent = stats.officers || 0;
+            document.getElementById('statsSergeants').textContent = stats.sergeants || 0;
+            document.getElementById('statsSoldiers').textContent = stats.soldiers || 0;
+            document.getElementById('statsArchived').textContent = stats.archived || 0;
+        } catch (e) {
+            console.error('Помилка статистики', e);
+        }
+    }
+
+    // ===== ПАГІНАЦІЯ =====
+    function goToPage(page) {
+        const totalPages = Math.ceil(totalElements / pageSize);
+        if (page < 0 || page >= totalPages) return;
+        currentPage = page;
+        loadPersonnel();
+    }
+    window.goToPage = goToPage;
+
+    function renderPagination() {
+        const totalPages = Math.ceil(totalElements / pageSize);
+        const pag = document.getElementById('pagination');
+        let html = '';
+        html += `<button onclick="goToPage(0)" ${currentPage === 0 ? 'disabled' : ''}>⏮</button>`;
+        html += `<button onclick="goToPage(${currentPage - 1})" ${currentPage === 0 ? 'disabled' : ''}>◀</button>`;
+        html += `<span class="page-info">Сторінка ${currentPage + 1} з ${totalPages} (всього ${totalElements} осіб)</span>`;
+        html += `<button onclick="goToPage(${currentPage + 1})" ${currentPage >= totalPages - 1 ? 'disabled' : ''}>▶</button>`;
+        html += `<button onclick="goToPage(${totalPages - 1})" ${currentPage >= totalPages - 1 ? 'disabled' : ''}>⏭</button>`;
+        pag.innerHTML = html;
+    }
+
+    function updateLoadMoreButton() {
+        const totalPages = Math.ceil(totalElements / pageSize);
+        const btn = document.getElementById('loadMoreBtn');
+        const remaining = totalElements - (currentPage + 1) * pageSize;
+        if (remaining <= 0 || totalPages <= 1) {
+            btn.disabled = true;
+            btn.textContent = 'Всі завантажено';
+        } else {
+            const nextBatch = Math.min(20, remaining);
+            btn.disabled = false;
+            btn.textContent = `Завантажити ще ${nextBatch}`;
+        }
+    }
+
+    function loadMore() {
+        const totalPages = Math.ceil(totalElements / pageSize);
+        if (currentPage < totalPages - 1) {
+            const newSize = Math.min(pageSize + 20, totalElements);
+            if (newSize > pageSize) {
+                pageSize = newSize;
+                currentPage = 0;
+                loadPersonnel();
+            } else {
+                showToast('Всі записи вже завантажені', 'ok');
+            }
+        } else {
+            showToast('Всі записи вже завантажені', 'ok');
+        }
+    }
+    window.loadMore = loadMore;
+
+    // ===== ПЕРЕМИКАННЯ ВКЛАДОК =====
+    function switchTab(tab) {
+        currentTab = tab;
+        document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+            const tabs = ['short', 'full', 'archived'];
+            btn.classList.toggle('active', tabs[i] === tab);
+        });
+        document.getElementById('shortTable').classList.toggle('visible', tab === 'short');
+        document.getElementById('fullTable').classList.toggle('visible', tab === 'full');
+        document.getElementById('archivedTable').classList.toggle('visible', tab === 'archived');
+    }
+
+    // ===== РЕНДЕРИНГ =====
+    function renderShortTable(data) {
+        const body = document.getElementById('shortBody');
+        if (!data || !data.length) {
+            body.innerHTML = '<tr><td colspan="5" class="empty-state">Особовий склад порожній</td></tr>';
+            return;
+        }
+        body.innerHTML = data.map((p, i) => {
+            const fullName = `${p.lastName} ${p.firstName || ''} ${p.middleName || ''}`.trim();
+            const num = p.personnelNumber ?? (i + 1);
+            return `<tr>
+            <td data-label="№">${num}</td>
+            <td data-label="Звання">${p.rank || '—'}</td>
+            <td data-label="ПІБ"><strong>${escapeHtml(fullName)}</strong></td>
+            <td data-label="Посада">${p.fullPosition || p.position || '—'}</td>
+            <td class="actions-cell">
+                <button class="btn btn-sm" style="background:#e3f2fd;color:#1565c0" onclick="location.href='/personnel/${p.id}/pcard'">📇 Картка</button>
+            </td>
+        </tr>`;
+        }).join('');
+    }
+
+    function renderFullTable(data) {
+        const body = document.getElementById('fullBody');
+        if (!data || !data.length) {
+            body.innerHTML = '<tr><td colspan="55" class="empty-state">Особовий склад порожній</td></tr>';
+            return;
+        }
+        const fmtDate = d => d ? d.substring(0,10).split('-').reverse().join('.') : '—';
+        body.innerHTML = data.map((p, i) => {
+            const num = p.personnelNumber ?? (i + 1);
+            const age = p.birthDate ? calcAge(p.birthDate) : '—';
+            return `<tr>
+            <td data-label="№">${num}</td>
+            <td data-label="Статус">${val(p.personnelStatus)}</td>
+            <td data-label="Звання">${val(p.rank)}</td>
+            <td data-label="ПІБ"><strong>${escapeHtml(p.lastName)} ${escapeHtml(p.firstName||'')} ${escapeHtml(p.middleName||'')}</strong></td>
+            <td data-label="Телефон">${val(p.phone)}</td>
+            <td data-label="Дата народження">${fmtDate(p.birthDate)}</td>
+            <td data-label="Вік">${age}</td>
+            <td data-label="ІПН">${val(p.taxId)}</td>
+            <td data-label="Група крові">${val(p.bloodGroup)}</td>
+            <td data-label="Паспорт серія">${val(p.passportSeries)}</td>
+            <td data-label="Паспорт №">${val(p.passportNumber)}</td>
+            <td data-label="Вод. серія">${val(p.driverLicenseSeries)}</td>
+            <td data-label="Вод. №">${val(p.driverLicenseNumber)}</td>
+            <td data-label="Вод. категорія">${val(p.driverLicenseCategory)}</td>
+            <td data-label="Адреса реєстрації">${val(p.registrationAddress)}</td>
+            <td data-label="Адреса проживання">${val(p.livingAddress)}</td>
+            <td data-label="Сімейний стан">${val(p.maritalStatus)}</td>
+            <td data-label="Дружина/Чоловік">${val(p.spouseName)}</td>
+            <td data-label="Адреса сім'ї">${val(p.familyAddress)}</td>
+            <td data-label="Освіта">${val(p.education)}</td>
+            <td data-label="Ступінь">${val(p.academicDegree)}</td>
+            <td data-label="Заклад">${val(p.educationInstitution)}</td>
+            <td data-label="Спеціальність">${val(p.educationSpeciality)}</td>
+            <td data-label="Початок">${fmtDate(p.educationStart)}</td>
+            <td data-label="Кінець">${fmtDate(p.educationEnd)}</td>
+            <td data-label="Диплом №">${val(p.diploma)}</td>
+            <td data-label="Посада кор.">${val(p.position)}</td>
+            <td data-label="Посада повна">${val(p.fullPosition)}</td>
+            <td data-label="Військова частина">${val(p.militaryUnit)}</td>
+            <td data-label="ВОС">${val(p.vos)}</td>
+            <td data-label="Тариф">${val(p.tariffGrade)}</td>
+            <td data-label="Дата призову">${fmtDate(p.draftDate)}</td>
+            <td data-label="Ким призваний">${val(p.draftOrganization)}</td>
+            <td data-label="Область призову">${val(p.drafObl)}</td>
+            <td data-label="Місто/Сел. призову">${val(p.draftLoc)}</td>
+            <td data-label="Дата зарахув.">${fmtDate(p.enrollmentDate)}</td>
+            <td data-label="Наказ зарахув.">${val(p.enrollmentNakaz)}</td>
+            <td data-label="УБД №">${val(p.ubdNumber)}</td>
+            <td data-label="УБД дата">${fmtDate(p.ubdDate)}</td>
+            <td data-label="Форма допуску">${val(p.admissionForm)}</td>
+            <td data-label="Ф-Наказ">${val(p.admissionNakaz)}</td>
+            <td data-label="Ф-Дата">${fmtDate(p.admissionDate)}</td>
+            <td data-label="Служба за">${val(p.serviceFor)}</td>
+            <td data-label="Розм. взуття">${val(p.shoeSize)}</td>
+            <td data-label="Розм. форми">${val(p.uniformSize)}</td>
+            <td data-label="Розм. гол. убору">${val(p.headwearSize)}</td>
+            <td data-label="Модель зброї">${val(p.weaponType)}</td>
+            <td data-label="Серійний №">${val(p.weaponSerial)}</td>
+            <td data-label="Штик-багнет">${val(p.weaponBayonet)}</td>
+            <td data-label="Магазини">${val(p.weaponMagazines)}</td>
+            <td data-label="Калібр">${val(p.weaponCaliber)}</td>
+            <td data-label="Дата видачі">${val(p.weaponIssuedDate)}</td>
+            <td data-label="Діти">${p.childrenCount ?? 0}</td>
+            <td data-label="Примітка">${val(p.note)}</td>
+            <td class="actions-cell">
+                <button class="btn btn-sm" style="background:#e3f2fd;color:#1565c0" onclick="location.href='/personnel/${p.id}/pcard'">📇 Картка</button>
+            </td>
+        </tr>`;
+        }).join('');
+    }
+
+    function renderArchivedTable() {
+        const body = document.getElementById('archivedBody');
+        if (!archivedPersonnel || !archivedPersonnel.length) {
+            body.innerHTML = '<tr><td colspan="5" class="empty-state">Архів порожній</td></tr>';
+            return;
+        }
+        let sorted = [...archivedPersonnel];
+        if (sortArchivedCol) {
+            sorted.sort((a, b) => {
+                let va = getSortValArchived(a, sortArchivedCol);
+                let vb = getSortValArchived(b, sortArchivedCol);
+                if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * sortArchivedDir;
+                va = String(va).toLowerCase();
+                vb = String(vb).toLowerCase();
+                if (va < vb) return -1 * sortArchivedDir;
+                if (va > vb) return 1 * sortArchivedDir;
+                return 0;
+            });
+        }
+        body.innerHTML = sorted.map((p, i) => {
+            const fullName = `${p.lastName} ${p.firstName || ''} ${p.middleName || ''}`.trim();
+            const num = p.personnelNumber ?? (i + 1);
+            return `<tr>
+            <td data-label="№">${num}</td>
+            <td data-label="Звання">${p.rank || '—'}</td>
+            <td data-label="ПІБ"><strong>${escapeHtml(fullName)}</strong></td>
+            <td data-label="Посада">${p.fullPosition || p.position || '—'}</td>
+            <td class="actions-cell">
+                <button class="btn btn-sm" style="background:#e3f2fd;color:#1565c0" onclick="location.href='/personnel/${p.id}/pcard'">📇 Картка</button>
+            </td>
+        </tr>`;
+        }).join('');
+    }
+
+    // ===== СОРТУВАННЯ =====
+    function sortBy(col) {
+        if (sortCol === col) {
+            sortDir *= -1;
+        } else {
+            sortCol = col;
+            sortDir = 1;
+        }
+        document.querySelectorAll('#shortTable thead th[data-col], #fullTable thead th[data-col]').forEach(th => {
+            th.classList.remove('sort-asc', 'sort-desc');
+            if (th.dataset.col === col) {
+                th.classList.add(sortDir === 1 ? 'sort-asc' : 'sort-desc');
+            }
+        });
+        applyFilters();
+    }
+
+    function sortArchivedBy(col) {
+        if (sortArchivedCol === col) {
+            sortArchivedDir *= -1;
+        } else {
+            sortArchivedCol = col;
+            sortArchivedDir = 1;
+        }
+        renderArchivedTable();
+    }
+
+    function getSortVal(p, col) {
+        switch(col) {
+            case 'num': return p.personnelNumber ?? p.id ?? 0;
+            case 'name': return p.lastName || '';
+            case 'rank': return p.rank || '';
+            case 'position': return p.position || '';
+            case 'phone': return p.phone || '';
+            case 'birth': return p.birthDate || '';
+            case 'age': return p.birthDate ? calcAge(p.birthDate) : 0;
+            case 'degree': return p.academicDegree || '';
+            default: return '';
+        }
+    }
+
+    function getSortValArchived(p, col) {
+        switch(col) {
+            case 'num': return p.personnelNumber ?? p.id ?? 0;
+            case 'name': return p.lastName || '';
+            case 'rank': return p.rank || '';
+            case 'position': return p.position || '';
+            default: return '';
+        }
+    }
+
+    // ===== ФІЛЬТР І ПОШУК =====
+    document.getElementById('searchInput').addEventListener('input', function() {
+        currentPage = 0;
+        loadPersonnel();
+    });
+
+    function applyFilters() {
+        const q = document.getElementById('searchInput').value.toLowerCase();
+        let filtered = activePersonnel.filter(p =>
+            p.personnelStatus === 'В особовому складі' || !p.personnelStatus
+        );
+        if (q) {
+            filtered = filtered.filter(p =>
+                p.lastName.toLowerCase().includes(q) ||
+                (p.firstName || '').toLowerCase().includes(q)
+            );
+        }
+        if (sortCol) {
+            filtered = [...filtered].sort((a, b) => {
+                const va = getSortVal(a, sortCol);
+                const vb = getSortVal(b, sortCol);
+                if (typeof va === 'number' && typeof vb === 'number') {
+                    return (va - vb) * sortDir;
+                }
+                const sa = String(va).toLowerCase();
+                const sb = String(vb).toLowerCase();
+                if (sa < sb) return -1 * sortDir;
+                if (sa > sb) return 1 * sortDir;
+                return 0;
+            });
+        }
+        renderShortTable(filtered);
+        renderFullTable(filtered);
+        renderPagination();
+        updateLoadMoreButton();
+    }
+
+    // ===== МОДАЛЬНІ ВІКНА =====
+    function openAddModal() {
+        document.getElementById('modalTitle').textContent = 'Додати особу';
+        document.getElementById('editId').value = '';
+        const fields = ['fPersonnelNumber', 'fPersonnelStatus', 'fLastName', 'fFirstName',
+            'fMiddleName', 'fRank', 'fPosition', 'fFullPosition'];
+        fields.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                if (el.tagName === 'SELECT') el.value = '';
+                else el.value = '';
+            }
+        });
+        openModal('formModal');
+    }
+
+    function openEditModal(id) {
+        const p = activePersonnel.find(x => x.id === id);
+        if (!p) return;
+        document.getElementById('modalTitle').textContent = 'Редагувати особу';
+        document.getElementById('editId').value = id;
+        document.getElementById('fPersonnelNumber').value = p.personnelNumber || '';
+        document.getElementById('fPersonnelStatus').value = p.personnelStatus || '';
+        document.getElementById('fLastName').value     = p.lastName || '';
+        document.getElementById('fFirstName').value    = p.firstName || '';
+        document.getElementById('fMiddleName').value   = p.middleName || '';
+        document.getElementById('fRank').value         = p.rank || '';
+        document.getElementById('fPosition').value     = p.position || '';
+        document.getElementById('fFullPosition').value = p.fullPosition || '';
+        openModal('formModal');
+    }
+
+    async function savePerson() {
+        const id = document.getElementById('editId').value;
+
+        const personnelNumber = parseInt(document.getElementById('fPersonnelNumber').value);
+        const personnelStatus = document.getElementById('fPersonnelStatus').value;
+        const lastName = document.getElementById('fLastName').value.trim();
+        const firstName = document.getElementById('fFirstName').value.trim();
+
+        if (!personnelNumber || personnelNumber < 1) {
+            showToast('Порядковий номер обов\'язковий і має бути більше 0', 'error');
+            return;
+        }
+        if (!personnelStatus) {
+            showToast('Оберіть статус особи', 'error');
+            return;
+        }
+        if (!lastName) {
+            showToast('Прізвище обов\'язкове', 'error');
+            return;
+        }
+        if (!firstName) {
+            showToast('Ім\'я обов\'язкове', 'error');
+            return;
+        }
+
+        const body = {
+            personnelNumber: personnelNumber,
+            personnelStatus: personnelStatus,
+            lastName: lastName,
+            firstName: firstName,
+            middleName: document.getElementById('fMiddleName').value.trim(),
+            rank: document.getElementById('fRank').value,
+            position: document.getElementById('fPosition').value.trim(),
+            fullPosition: document.getElementById('fFullPosition').value.trim(),
+        };
+
+        const url    = id ? `/personnel/api/${id}` : '/personnel/api';
+        const method = id ? 'PUT' : 'POST';
+        try {
+            const res = await fetch(url, {
+                method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)
+            });
+            if (res.ok) {
+                closeModal('formModal');
+                currentPage = 0;
+                await loadPersonnel();
+                showToast(id ? 'Дані оновлено' : 'Особу додано', 'success');
+            } else {
+                const errorText = await res.text();
+                showToast('Помилка: ' + errorText, 'error');
+            }
+        } catch (e) {
+            showToast('Помилка мережі', 'error');
+        }
+    }
+
+    function confirmDelete(id, name) {
+        document.getElementById('confirmText').textContent = `Видалити особу "${name}"?`;
+        document.getElementById('confirmBtn').onclick = async () => {
+            const res = await fetch(`/personnel/api/${id}`, {method:'DELETE'});
+            closeModal('confirmModal');
+            if (res.ok) {
+                currentPage = 0;
+                await loadPersonnel();
+                showToast('Особу переміщено в архів', 'success');
+            } else {
+                showToast('Помилка видалення', 'error');
+            }
+        };
+        openModal('confirmModal');
+    }
+
+    // ===== ЕКСПОРТ =====
+    function exportXlsx() {
+        const searchQuery = document.getElementById('searchInput').value.trim();
+        let url = '/personnel/api/export?q=' + encodeURIComponent(searchQuery);
+        if (sortCol) {
+            url += '&sortCol=' + sortCol;
+            url += '&sortDir=' + (sortDir === 1 ? 'asc' : 'desc');
+        }
+        window.location.href = url;
+    }
+
+    // ===== ДОПОМІЖНІ =====
+    function openModal(id)  { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function showToast(msg, type = 'success') {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.className = `toast ${type} show`;
+        setTimeout(() => t.classList.remove('show'), 3000);
+    }
+
+    // ===== ІНІЦІАЛІЗАЦІЯ =====
+    loadPersonnel();
+</script>
+<div th:replace="~{fragments :: sidebar-js}"></div>
+</body>
+</html>

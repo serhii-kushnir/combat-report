@@ -1,0 +1,86 @@
+2026-10-22 03:32:40 INFO  [o.e.CombatReportApplication] Starting CombatReportApplication using Java 17.0.19 with PID 16756 (D:\java\WEB CombatReportFormatter\target\classes started by admin in D:\java\WEB CombatReportFormatter)
+2026-10-22 03:32:40 INFO  [o.e.CombatReportApplication] No active profile set, falling back to 1 default profile: "default"
+2026-10-22 03:33:00 INFO  [c.z.hikari.HikariDataSource] HikariPool-1 - Starting...
+2026-10-22 03:33:02 INFO  [c.z.hikari.pool.HikariPool] HikariPool-1 - Added connection conn1: url=jdbc:h2:file:./data/combat-db user=SA
+2026-10-22 03:33:02 INFO  [c.z.hikari.HikariDataSource] HikariPool-1 - Start completed.
+2026-10-22 03:33:02 INFO  [o.flywaydb.core.FlywayExecutor] Database: jdbc:h2:file:./data/combat-db (H2 2.2)
+2026-10-22 03:33:02 WARN  [o.f.c.i.database.base.Database] Flyway upgrade recommended: H2 2.2.224 is newer than this version of Flyway and support has not been tested. The latest supported version of H2 is 2.2.220.
+2026-10-22 03:33:02 INFO  [o.f.c.i.command.DbValidate] Successfully validated 32 migrations (execution time 00:00.213s)
+2026-10-22 03:33:02 INFO  [o.f.c.i.command.DbMigrate] Current version of schema "PUBLIC": 35
+2026-10-22 03:33:02 INFO  [o.f.c.i.command.DbMigrate] Schema "PUBLIC" is up to date. No migration necessary.
+2026-10-22 03:33:02 INFO  [o.h.j.internal.util.LogHelper] HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-10-22 03:33:03 INFO  [org.hibernate.Version] HHH000412: Hibernate ORM core version 6.5.3.Final
+2026-10-22 03:33:03 INFO  [o.h.c.i.RegionFactoryInitiator] HHH000026: Second-level cache disabled
+2026-10-22 03:33:09 INFO  [o.h.e.t.j.p.i.JtaPlatformInitiator] HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-10-22 03:33:14 INFO  [o.e.CombatReportApplication] Started CombatReportApplication in 36.824 seconds (process running for 39.041)
+2026-10-22 03:33:39 WARN  [o.a.c.u.SessionIdGeneratorBase] Creation of SecureRandom instance for session ID generation using [SHA1PRNG] took [1,229] milliseconds.
+2026-10-22 03:34:51 INFO  [o.e.service.VacationService] Додано відпустку: особа=КУШНІР С. О., 2026-10-30 — 2026-11-08, тип=Щорічна основна
+2026-10-22 03:35:11 INFO  [c.z.hikari.HikariDataSource] HikariPool-1 - Shutdown initiated...
+2026-10-22 03:35:11 INFO  [c.z.hikari.HikariDataSource] HikariPool-1 - Shutdown completed.
+2026-10-22 03:49:34 INFO  [o.e.CombatReportApplication] Starting CombatReportApplication using Java 17.0.19 with PID 16200 (D:\java\WEB CombatReportFormatter\target\classes started by admin in D:\java\WEB CombatReportFormatter)
+2026-10-22 03:49:34 INFO  [o.e.CombatReportApplication] No active profile set, falling back to 1 default profile: "default"
+2026-10-22 03:49:40 INFO  [c.z.hikari.HikariDataSource] HikariPool-1 - Starting...
+2026-10-22 03:49:41 INFO  [c.z.hikari.pool.HikariPool] HikariPool-1 - Added connection conn1: url=jdbc:h2:file:./data/combat-db user=SA
+2026-10-22 03:49:41 INFO  [c.z.hikari.HikariDataSource] HikariPool-1 - Start completed.
+2026-10-22 03:49:41 INFO  [o.flywaydb.core.FlywayExecutor] Database: jdbc:h2:file:./data/combat-db (H2 2.2)
+2026-10-22 03:49:41 WARN  [o.f.c.i.database.base.Database] Flyway upgrade recommended: H2 2.2.224 is newer than this version of Flyway and support has not been tested. The latest supported version of H2 is 2.2.220.
+2026-10-22 03:49:41 INFO  [o.f.c.i.command.DbValidate] Successfully validated 32 migrations (execution time 00:00.075s)
+2026-10-22 03:49:41 INFO  [o.f.c.i.command.DbMigrate] Current version of schema "PUBLIC": 35
+2026-10-22 03:49:41 INFO  [o.f.c.i.command.DbMigrate] Schema "PUBLIC" is up to date. No migration necessary.
+2026-10-22 03:49:41 INFO  [o.h.j.internal.util.LogHelper] HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-10-22 03:49:41 INFO  [org.hibernate.Version] HHH000412: Hibernate ORM core version 6.5.3.Final
+2026-10-22 03:49:41 INFO  [o.h.c.i.RegionFactoryInitiator] HHH000026: Second-level cache disabled
+2026-10-22 03:49:46 INFO  [o.h.e.t.j.p.i.JtaPlatformInitiator] HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-10-22 03:49:49 INFO  [o.e.CombatReportApplication] Started CombatReportApplication in 17.383 seconds (process running for 18.471)
+2026-10-22 03:50:30 WARN  [o.a.c.u.SessionIdGeneratorBase] Creation of SecureRandom instance for session ID generation using [SHA1PRNG] took [112] milliseconds.
+2026-10-22 03:50:42 INFO  [o.e.c.ReportController] Конвертація: формат=1, Оператор=БИТКА Костянтин Романович, відстань=26000м, швидкість=160км/год, азимут=277°, курс=290°, висота(ручна)=500м, висота(з JSON)=0м
+2026-10-22 03:50:42 INFO  [o.e.c.ReportController] Звіт сформовано: 13 рядків
+2026-10-22 03:51:45 INFO  [c.z.hikari.HikariDataSource] HikariPool-1 - Shutdown initiated...
+2026-10-22 03:51:45 INFO  [c.z.hikari.HikariDataSource] HikariPool-1 - Shutdown completed.
+2026-10-22 03:51:59 INFO  [o.e.CombatReportApplication] Starting CombatReportApplication using Java 17.0.19 with PID 17548 (D:\java\WEB CombatReportFormatter\target\classes started by admin in D:\java\WEB CombatReportFormatter)
+2026-10-22 03:51:59 INFO  [o.e.CombatReportApplication] No active profile set, falling back to 1 default profile: "default"
+2026-10-22 03:52:05 INFO  [c.z.hikari.HikariDataSource] HikariPool-1 - Starting...
+2026-10-22 03:52:06 INFO  [c.z.hikari.pool.HikariPool] HikariPool-1 - Added connection conn1: url=jdbc:h2:file:./data/combat-db user=SA
+2026-10-22 03:52:06 INFO  [c.z.hikari.HikariDataSource] HikariPool-1 - Start completed.
+2026-10-22 03:52:06 INFO  [o.flywaydb.core.FlywayExecutor] Database: jdbc:h2:file:./data/combat-db (H2 2.2)
+2026-10-22 03:52:06 WARN  [o.f.c.i.database.base.Database] Flyway upgrade recommended: H2 2.2.224 is newer than this version of Flyway and support has not been tested. The latest supported version of H2 is 2.2.220.
+2026-10-22 03:52:06 INFO  [o.f.c.i.command.DbValidate] Successfully validated 32 migrations (execution time 00:00.116s)
+2026-10-22 03:52:06 INFO  [o.f.c.i.command.DbMigrate] Current version of schema "PUBLIC": 35
+2026-10-22 03:52:06 INFO  [o.f.c.i.command.DbMigrate] Schema "PUBLIC" is up to date. No migration necessary.
+2026-10-22 03:52:06 INFO  [o.h.j.internal.util.LogHelper] HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-10-22 03:52:06 INFO  [org.hibernate.Version] HHH000412: Hibernate ORM core version 6.5.3.Final
+2026-10-22 03:52:06 INFO  [o.h.c.i.RegionFactoryInitiator] HHH000026: Second-level cache disabled
+2026-10-22 03:52:10 INFO  [o.h.e.t.j.p.i.JtaPlatformInitiator] HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-10-22 03:52:14 INFO  [o.e.CombatReportApplication] Started CombatReportApplication in 16.191 seconds (process running for 17.377)
+2026-10-22 03:52:42 WARN  [o.a.c.u.SessionIdGeneratorBase] Creation of SecureRandom instance for session ID generation using [SHA1PRNG] took [139] milliseconds.
+2026-10-22 03:52:59 INFO  [o.e.c.ReportController] Конвертація: формат=1, Оператор=БИТКА Костянтин Романович, відстань=26000м, швидкість=160км/год, азимут=277°, курс=290°, висота(ручна)=500м, висота(з JSON)=0м
+2026-10-22 03:52:59 INFO  [o.e.c.ReportController] Звіт сформовано: 15 рядків
+2026-10-22 03:54:18 INFO  [o.e.c.ReportController] Виліт збережено в журнал БпАК: id=738, recordNumber=136, дата=2026-10-17
+2026-10-22 03:55:01 INFO  [o.e.c.ReportController] Конвертація: формат=1, Оператор=БИТКА Костянтин Романович, відстань=33400м, швидкість=160км/год, азимут=210°, курс=276°, висота(ручна)=300м, висота(з JSON)=100м
+2026-10-22 03:55:01 INFO  [o.e.c.ReportController] Звіт сформовано: 15 рядків
+2026-10-22 03:55:22 INFO  [o.e.c.ReportController] Виліт збережено в журнал БпАК: id=739, recordNumber=137, дата=2026-10-22
+2026-10-22 03:59:18 INFO  [c.z.hikari.HikariDataSource] HikariPool-1 - Shutdown initiated...
+2026-10-22 03:59:18 INFO  [c.z.hikari.HikariDataSource] HikariPool-1 - Shutdown completed.
+2026-10-22 03:59:46 INFO  [o.e.CombatReportApplication] Starting CombatReportApplication using Java 17.0.19 with PID 16120 (D:\java\WEB CombatReportFormatter\target\classes started by admin in D:\java\WEB CombatReportFormatter)
+2026-10-22 03:59:46 INFO  [o.e.CombatReportApplication] No active profile set, falling back to 1 default profile: "default"
+2026-10-22 03:59:52 INFO  [c.z.hikari.HikariDataSource] HikariPool-1 - Starting...
+2026-10-22 03:59:56 INFO  [c.z.hikari.pool.HikariPool] HikariPool-1 - Added connection conn1: url=jdbc:h2:file:./data/combat-db user=SA
+2026-10-22 03:59:56 INFO  [c.z.hikari.HikariDataSource] HikariPool-1 - Start completed.
+2026-10-22 03:59:57 INFO  [o.flywaydb.core.FlywayExecutor] Database: jdbc:h2:file:./data/combat-db (H2 2.2)
+2026-10-22 03:59:57 WARN  [o.f.c.i.database.base.Database] Flyway upgrade recommended: H2 2.2.224 is newer than this version of Flyway and support has not been tested. The latest supported version of H2 is 2.2.220.
+2026-10-22 03:59:57 INFO  [o.f.c.i.command.DbValidate] Successfully validated 32 migrations (execution time 00:00.279s)
+2026-10-22 03:59:57 INFO  [o.f.c.i.command.DbMigrate] Current version of schema "PUBLIC": 35
+2026-10-22 03:59:57 INFO  [o.f.c.i.command.DbMigrate] Schema "PUBLIC" is up to date. No migration necessary.
+2026-10-22 03:59:58 INFO  [o.h.j.internal.util.LogHelper] HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-10-22 03:59:58 INFO  [org.hibernate.Version] HHH000412: Hibernate ORM core version 6.5.3.Final
+2026-10-22 03:59:59 INFO  [o.h.c.i.RegionFactoryInitiator] HHH000026: Second-level cache disabled
+2026-10-22 04:00:18 INFO  [o.h.e.t.j.p.i.JtaPlatformInitiator] HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-10-22 04:00:22 INFO  [o.e.CombatReportApplication] Started CombatReportApplication in 39.258 seconds (process running for 41.085)
+2026-10-22 04:00:27 WARN  [o.a.c.u.SessionIdGeneratorBase] Creation of SecureRandom instance for session ID generation using [SHA1PRNG] took [123] milliseconds.
+2026-10-22 04:00:36 INFO  [o.e.c.ReportController] Конвертація: формат=1, Оператор=БИТКА Костянтин Романович, відстань=33400м, швидкість=160км/год, азимут=210°, курс=276°, висота(ручна)=300м, висота(з JSON)=100м
+2026-10-22 04:00:36 INFO  [o.e.c.ReportController] Звіт сформовано: 15 рядків
+2026-10-22 04:00:52 INFO  [o.e.c.ReportController] Конвертація: формат=1, Оператор=БИТКА Костянтин Романович, відстань=33400м, швидкість=160км/год, азимут=210°, курс=276°, висота(ручна)=300м, висота(з JSON)=100м
+2026-10-22 04:00:52 INFO  [o.e.c.ReportController] Звіт сформовано: 15 рядків
+2026-10-22 04:01:18 INFO  [o.e.c.ReportController] Виліт збережено в журнал БпАК: id=740, recordNumber=138, дата=2026-10-22
+2026-10-22 04:01:37 INFO  [c.z.hikari.HikariDataSource] HikariPool-1 - Shutdown initiated...
+2026-10-22 04:01:37 INFO  [c.z.hikari.HikariDataSource] HikariPool-1 - Shutdown completed.
