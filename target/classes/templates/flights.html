@@ -298,6 +298,8 @@
         }
         .stat-card .num.hits { color: var(--stat-num-hits); }
         .stat-card .num.loss { color: var(--stat-num-loss); }
+        .stat-card .num.enemy { color: #757575; }
+        body.dark-theme .stat-card .num.enemy { color: #bdbdbd; }
 
         /* ===== ТАБЛИЦЯ ===== */
         .table-wrap {
@@ -383,6 +385,10 @@
             color: var(--badge-success-text) !important;
             transition: background 0.3s, color 0.3s;
         }
+
+        /* Сірий рядок: причина втрати "Ураження противника" (має пріоритет над зеленим) */
+        #tableBody tr.row-hit td { background: #d6d6d6 !important; }
+        body.dark-theme #tableBody tr.row-hit td { background: #4a4a52 !important; }
 
         /* ===== МОДАЛЬНЕ ВІКНО ===== */
         .modal-overlay {
@@ -748,12 +754,14 @@
                     <div class="stat-card"><div class="num" id="pageTotal">—</div><div class="lbl">На сторінці</div></div>
                     <div class="stat-card"><div class="num hits" id="pageHits">—</div><div class="lbl">Знищень на стор.</div></div>
                     <div class="stat-card"><div class="num loss" id="pageLoss">—</div><div class="lbl">Втрат на стор.</div></div>
+                    <div class="stat-card"><div class="num enemy" id="pageEnemy">—</div><div class="lbl">Уражень противника на стор.</div></div>
                 </div>
 
                 <div class="stats-group" id="generalStatsBar">
                     <div class="stat-card"><div class="num" id="genTotal">—</div><div class="lbl">Всього в БД</div></div>
                     <div class="stat-card"><div class="num hits" id="genHits">—</div><div class="lbl">Знищень в БД</div></div>
                     <div class="stat-card"><div class="num loss" id="genLoss">—</div><div class="lbl">Втрат в БД</div></div>
+                    <div class="stat-card"><div class="num enemy" id="genEnemy">—</div><div class="lbl">Уражень противника в БД</div></div>
                 </div>
             </div>
 
@@ -997,11 +1005,13 @@
             document.getElementById('genTotal').textContent = stats.total || 0;
             document.getElementById('genHits').textContent = stats.hits || 0;
             document.getElementById('genLoss').textContent = stats.loss || 0;
+            document.getElementById('genEnemy').textContent = stats.enemy || 0;
         } catch (e) {
             console.error('Помилка завантаження загальної статистики:', e);
             document.getElementById('genTotal').textContent = '—';
             document.getElementById('genHits').textContent = '—';
             document.getElementById('genLoss').textContent = '—';
+            document.getElementById('genEnemy').textContent = '—';
         }
     }
 
@@ -1013,6 +1023,8 @@
         document.getElementById('pageTotal').textContent = total;
         document.getElementById('pageHits').textContent = hits;
         document.getElementById('pageLoss').textContent = loss;
+        document.getElementById('pageEnemy').textContent = allRecords
+            .filter(r => (r.lossReason || '').trim().toLowerCase() === 'ураження противника').length;
     }
 
     // ===== ЗАВАНТАЖЕННЯ ДАНИХ (ПАГІНАЦІЯ) =====
@@ -1170,7 +1182,8 @@
         body.innerHTML = records.map(r => {
             const isDestroyed = r.event && (r.event.toLowerCase().includes('знищен') || r.event.toLowerCase().includes('підрив'));
             const badgeCls = isDestroyed ? 'badge-success' : 'badge-warning';
-            const rowCls = isDestroyed ? 'row-success' : '';
+            const isTargetHit = (r.lossReason || '').trim().toLowerCase() === 'ураження противника';
+            const rowCls = isTargetHit ? 'row-hit' : (isDestroyed ? 'row-success' : '');
             return `<tr class="${rowCls}">
             <td data-label="№">${r.recordNumber ?? ''}</td>
             <td data-label="Дата">${fmtDate(r.flightDate)}</td>
