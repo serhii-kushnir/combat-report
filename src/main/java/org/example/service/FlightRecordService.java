@@ -144,6 +144,16 @@ public class FlightRecordService {
             XSSFCellStyle greenLeftStyle = createGreenStyle(wb);
             greenLeftStyle.setAlignment(HorizontalAlignment.LEFT);
 
+            // Сірі стилі: причина втрати "Ураження противника"
+            XSSFCellStyle grayStyle = wb.createCellStyle();
+            grayStyle.cloneStyleFrom(dataStyle);
+            grayStyle.setFillForegroundColor(org.apache.poi.ss.usermodel.IndexedColors.GREY_25_PERCENT.getIndex());
+            grayStyle.setFillPattern(org.apache.poi.ss.usermodel.FillPatternType.SOLID_FOREGROUND);
+            XSSFCellStyle grayLeftStyle = wb.createCellStyle();
+            grayLeftStyle.cloneStyleFrom(leftStyle);
+            grayLeftStyle.setFillForegroundColor(org.apache.poi.ss.usermodel.IndexedColors.GREY_25_PERCENT.getIndex());
+            grayLeftStyle.setFillPattern(org.apache.poi.ss.usermodel.FillPatternType.SOLID_FOREGROUND);
+
             String[] HEADERS = {
                     "№", "Дата", "Екіпаж", "Оператор", "Подія", "Час взльоту", "Час втрати",
                     "Координати", "Район підриву", "Азимут (°)", "Курс (°)", "Відстань (м)", "Вис. польоту (м)",
@@ -191,8 +201,12 @@ public class FlightRecordService {
                     boolean isDestroyed = r.getEvent() != null &&
                             (r.getEvent().toLowerCase().contains("знищен"));
 
-                    XSSFCellStyle ctr = isDestroyed ? greenStyle : dataStyle;
-                    XSSFCellStyle lft = isDestroyed ? greenLeftStyle : leftStyle;
+                    // Сірий має пріоритет над зеленим, як на сторінці flights
+                    boolean isEnemyHit = r.getLossReason() != null &&
+                            r.getLossReason().trim().equalsIgnoreCase("Ураження противника");
+
+                    XSSFCellStyle ctr = isEnemyHit ? grayStyle : (isDestroyed ? greenStyle : dataStyle);
+                    XSSFCellStyle lft = isEnemyHit ? grayLeftStyle : (isDestroyed ? greenLeftStyle : leftStyle);
 
                     int col = 0;
                     setCell(row, col++, r.getRecordNumber(), ctr);
@@ -262,6 +276,10 @@ public class FlightRecordService {
         stats.put("total", total);
         stats.put("hits", hits);
         stats.put("loss", loss);
+        stats.put("enemy", all.stream()
+                .filter(r -> r.getLossReason() != null &&
+                        r.getLossReason().trim().equalsIgnoreCase("Ураження противника"))
+                .count());
         return stats;
     }
 
