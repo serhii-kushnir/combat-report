@@ -24,11 +24,12 @@ import java.util.stream.Collectors;
 public class PayoutController {
 
     public record Row(Long id, Integer number, LocalDate date, String crew, String target,
-                      String personnel, boolean paidMain, boolean paidGroup, String updatedBy) {}
+                      String personnel, boolean paidMain, boolean paidGroup, String updatedBy,
+                      FlightRecord record) {}
 
     public record Paid(boolean paidMain, boolean paidGroup) {}
 
-    public record ExportSheet(String name, List<List<String>> rows) {}
+    public record ExportSheet(String name, List<List<String>> rows, List<String> colors) {}
 
     private final FlightRecordRepository flights;
     private final PayoutStatusRepository statuses;
@@ -55,7 +56,7 @@ public class PayoutController {
                 .map(r -> {
                     PayoutStatus s = paid.getOrDefault(r.getId(), new PayoutStatus());
                     return new Row(r.getId(), r.getRecordNumber(), r.getFlightDate(), r.getCrew(),
-                            r.getTarget(), r.getCrewPersonnel(), s.isPaidMain(), s.isPaidGroup(), s.getUpdatedBy());
+                            r.getTarget(), r.getCrewPersonnel(), s.isPaidMain(), s.isPaidGroup(), s.getUpdatedBy(), r);
                 })
                 .toList();
     }
@@ -91,6 +92,16 @@ public class PayoutController {
             CellStyle money = border(wb);
             money.setDataFormat(wb.createDataFormat().getFormat("#,##0 \"₴\""));
 
+            // Кольори рядків: зелений - виплачено все, жовтий - частково
+            CellStyle green = border(wb);
+            green.cloneStyleFrom(text);
+            green.setFillForegroundColor(IndexedColors.LIGHT_GREEN.getIndex());
+            green.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            CellStyle yellow = border(wb);
+            yellow.cloneStyleFrom(text);
+            yellow.setFillForegroundColor(IndexedColors.LIGHT_YELLOW.getIndex());
+            yellow.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+
             for (ExportSheet data : sheets) {
                 Sheet sheet = wb.createSheet(data.name());
                 for (int i = 0; i < data.rows().size(); i++) {
@@ -99,7 +110,10 @@ public class PayoutController {
                     for (int j = 0; j < values.size(); j++) {
                         Cell cell = row.createCell(j);
                         String value = values.get(j);
-                        cell.setCellStyle(i == 0 ? header : text);
+                        String color = data.colors() != null && i < data.colors().size() ? data.colors().get(i) : "";
+                        cell.setCellStyle(i == 0 ? header
+                                : "paid".equals(color) ? green
+                                  : "partial".equals(color) ? yellow : text);
                         if (i > 0 && value.endsWith("₴")) {
                             cell.setCellValue(Double.parseDouble(value.replaceAll("[^0-9]", "")));
                             cell.setCellStyle(money);

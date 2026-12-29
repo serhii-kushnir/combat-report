@@ -739,30 +739,47 @@
         #error{color:var(--stat-num-loss)}
     </style>
     <style>
-        .print-only{display:none}
+        @media screen{ #killsWrap{max-height:85vh} }
+        #tabsBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+        #tabs{display:flex;flex-wrap:wrap;gap:8px}
+        #tabs .btn{opacity:.5}
+        #tabs .btn.active{opacity:1}
+        #columns{margin-left:auto;text-align:right}
+        #columns summary.btn{display:inline-block}
+        #columns[open]{flex-basis:100%}
+        #columnList{justify-content:flex-end}
+        #kills tr.paid td{background:#c8e6c9 !important}
+        #kills tr.partial td{background:#fff3b0 !important}
+        body.dark-theme #kills tr.paid td{background:#2e5d34 !important}
+        body.dark-theme #kills tr.partial td{background:#6b5d1f !important}
+        #columns summary{cursor:pointer;color:var(--text-primary)}
+        #columnList{display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 0;color:var(--text-primary);font-size:13px}
+    </style>
+    <style>
+        /* друк: як на сторінці, на аркуші А4 */
         @media print {
-            @page { size: A4 portrait; margin: 15mm 10mm 15mm 20mm; }
-            html, body, body.dark-theme { background:#fff !important; color:#000 !important; font-family:'Times New Roman',serif !important; }
-            #sidebar, .sidebar, .toolbar, #error { display:none !important; }
-            .layout { display:block !important; min-height:0 !important; }
-            .main-content, .container { margin:0 !important; padding:0 !important; width:auto !important; }
-            .print-only { display:block !important; }
-            span.print-only { display:inline !important; }
-            input[type=checkbox] { display:none !important; }
-            #printHead { text-align:center; margin-bottom:12px; }
-            #printHead b { display:block; font-size:14pt; text-transform:uppercase; }
-            h2 { font-size:12pt !important; color:#000 !important; break-after:avoid; }
-            .stats-row, .stats-group { display:block !important; opacity:1 !important; animation:none !important; }
-            .stat-card { display:flex; flex-direction:row-reverse; justify-content:flex-end; gap:6px; min-width:0 !important; padding:0 !important; background:none !important; box-shadow:none !important; text-align:left; }
-            .stat-card .num, .stat-card .lbl { font-size:11pt !important; color:#000 !important; }
-            .stat-card .lbl::after { content:':'; }
-            .table-wrap { overflow:visible !important; max-height:none !important; box-shadow:none !important; opacity:1 !important; animation:none !important; }
-            table { min-width:0 !important; width:100% !important; background:#fff !important; border-collapse:collapse; }
-            thead { display:table-header-group; position:static !important; background:none !important; }
-            tr { break-inside:avoid; }
-            th, td { border:1px solid #000 !important; background:none !important; color:#000 !important; font-size:9pt !important; padding:3px 4px !important; white-space:normal !important; overflow-wrap:anywhere; }
+            @page { size: A4 landscape; margin: 8mm; }
+            * { -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; animation:none !important; transition:none !important; }
+            #sidebar, .sidebar, .toolbar .btn, #error { display:none !important; }
+            .layout { display:block !important; }
+            .main-content, .container { margin:0 !important; padding:0 !important; width:100% !important; max-width:100% !important; }
+            .toolbar { display:flex !important; }
+            .stats-row { display:flex !important; opacity:1 !important; }
+            .stats-group { display:flex !important; flex-wrap:wrap; }
+            .table-wrap { opacity:1 !important; overflow:visible !important; max-height:none !important; }
+            table { min-width:0 !important; font-size:10px !important; }
+            thead { display:table-header-group; position:static !important; }
+            th, td { padding:4px 6px !important; white-space:normal !important; }
             td.sum { white-space:nowrap !important; }
-            #signature { margin-top:28px; font-size:12pt; break-inside:avoid; }
+            tr, .stats-row { break-inside:avoid; }
+            h2 { break-after:avoid; }
+            #columns { display:none !important; }
+            #tabs .btn:not(.active) { display:none !important; }
+            #tabs .btn.active { display:inline-block !important; }
+            /* картки в один ряд */
+            .stats-row, .stats-group { flex-direction:row !important; flex-wrap:nowrap !important; width:100%; gap:6px; }
+            .stats-group { flex:1; }
+            .stat-card { display:block !important; flex:1 1 0; min-width:0 !important; text-align:center; }
         }
     </style>
 </head>
@@ -770,7 +787,6 @@
 <div class="layout">
     <div th:replace="~{fragments :: sidebar('payments')}"></div>
     <div class="main-content"><div class="container">
-        <div class="print-only" id="printHead"><b>Відомість виплат за знищення цілей</b><span id="printPeriod"></span></div>
         <div class="toolbar">
             <select id="year"></select><select id="month"></select>
             <button class="btn btn-warning" onclick="exportXlsx()">📤 Експорт xlsx</button>
@@ -783,8 +799,11 @@
         <h2>По місяцях</h2>
         <div class="table-wrap"><table id="months"></table></div>
         <h2>Збиття та статус виплати</h2>
-        <div class="table-wrap"><table id="kills"></table></div>
-        <div class="print-only" id="signature">Відповідальна особа: ____________________ &nbsp; «___» ____________ 20___ р.</div>
+        <div id="tabsBar">
+            <div id="tabs"></div>
+            <details id="columns"><summary class="btn btn-warning">⚙️ Колонки</summary><div id="columnList"></div></details>
+        </div>
+        <div class="table-wrap" id="killsWrap"><table id="kills"></table></div>
     </div></div></div>
 <script th:inline="none">
     const MAIN = 36540;   // за кожне збиття
@@ -844,13 +863,16 @@
                 byId('error').textContent = '⚠️ ' + e.message;
             }
         };
-        const text = document.createElement('span');
-        text.className = 'print-only';
-        text.textContent = box.checked ? 'Так' : 'Ні';
-        const cell = document.createElement('span');
-        cell.append(box, text);
-        return cell;
+        return box;
     }
+
+    const fullyPaid = r => r.paidMain && r.paidGroup;
+    const TABS = {
+        all: ['Всі', () => true],
+        paid: ['Виплачено', fullyPaid],
+        unpaid: ['Не виплачено', r => !fullyPaid(r)]
+    };
+    let tab = 'all';
 
     function render() {
         const y = byId('year').value, m = byId('month').value;
@@ -876,7 +898,6 @@
             months.set(key, s);
         });
 
-        byId('printPeriod').textContent = 'Період: ' + (m ? NAMES[+m - 1] : 'усі місяці') + ', ' + (y ? y + ' рік' : 'усі роки');
         byId('cards').textContent = '';
         [['Знищено цілей', list.length],
             ['Виплачено', money(mainPaid * MAIN)],
@@ -902,10 +923,64 @@
             Array.from(months).map(([key, s]) =>
                 [key ? NAMES[+key.slice(5) - 1] + ' ' + key.slice(0, 4) : 'Без дати', s.count,
                     money(s.paid * MAIN), money((s.count - s.paid) * MAIN), money((s.count - s.group) * GROUP)]));
-        table('kills', ['№', 'Дата', 'Екіпаж', 'Ціль', 'Особовий склад', money(MAIN) + ' виплачено', money(GROUP) + ' виплачено'],
-            list.map(r => [r.number ?? '', r.date ? r.date.split('-').reverse().join('.') : '', r.crew || '', r.target || '',
-                people(r.personnel).join(', '), checkbox(r, 'paidMain'), checkbox(r, 'paidGroup')]));
+        const columns = COLUMNS.filter(c => !hidden.has(c[0]));
+        table('kills', ['№', ...columns.map(c => c[1])],
+            list.filter(TABS[tab][1]).map((r, i) => [i + 1, ...columns.map(c => c[2](r))]));
+        Array.from(byId('kills').tBodies[0].rows).forEach((tr, i) => {
+            const r = list.filter(TABS[tab][1])[i];
+            tr.className = fullyPaid(r) ? 'paid' : (r.paidMain || r.paidGroup ? 'partial' : '');
+        });
+        byId('tabs').textContent = '';
+        Object.entries(TABS).forEach(([key, [title, filter]]) => {
+            const button = byId('tabs').appendChild(document.createElement('button'));
+            button.type = 'button';
+            const color = { all: 'btn-primary', paid: 'btn-success', unpaid: 'btn-danger' }[key];
+            button.className = 'btn ' + color + (key === tab ? ' active' : '');
+            button.textContent = title + ' (' + list.filter(filter).length + ')';
+            button.onclick = () => { tab = key; render(); };
+        });
     }
+
+    const rec = field => r => String(r.record[field] ?? '');
+    const time = field => r => (r.record[field] || '').slice(0, 5);
+    const COLUMNS = [
+        ['recordNumber', '№ запису', rec('recordNumber')],
+        ['date', 'Дата', r => r.date ? r.date.split('-').reverse().join('.') : ''],
+        ['crew', 'Екіпаж', rec('crew')], ['pilot', 'Оператор', rec('pilot')], ['event', 'Подія', rec('event')],
+        ['takeoff', 'Час взльоту', time('takeoffTime')], ['lossTime', 'Час втрати', time('lossTime')],
+        ['coords', 'Координати', rec('coordinates')], ['area', 'Район підриву', rec('explosionArea')],
+        ['azimuth', 'Азимут (°)', rec('azimuth')], ['course', 'Курс (°)', rec('courseDirection')],
+        ['distance', 'Відстань (м)', rec('distance')], ['altitude', 'Вис. польоту (м)', rec('altitude')],
+        ['weapon', 'Засіб ураження', rec('weapon')], ['explosive', 'Вибухівка', rec('explosive')],
+        ['detonator', 'Детонатор', rec('detonator')], ['targetAlt', 'Висота цілі (м)', rec('targetAltitude')],
+        ['target', 'Ціль', rec('target')], ['speed', 'Швидкість цілі (км/год)', rec('targetSpeed')],
+        ['lossReason', 'Причина втрати', rec('lossReason')],
+        ['personnel', 'Особовий склад', r => people(r.personnel).join(', ')],
+        ['note', 'Примітка', rec('note')],
+        ['paidMain', money(MAIN) + ' виплачено', r => checkbox(r, 'paidMain')],
+        ['paidGroup', money(GROUP) + ' виплачено', r => checkbox(r, 'paidGroup')]
+    ];
+    const COLUMNS_KEY = 'paymentsHiddenColumns';
+    const DEFAULT_VISIBLE = ['date', 'crew', 'target', 'personnel', 'paidMain', 'paidGroup'];
+    let hidden = new Set(COLUMNS.map(c => c[0]).filter(key => !DEFAULT_VISIBLE.includes(key)));
+    try {
+        const saved = JSON.parse(localStorage.getItem(COLUMNS_KEY));
+        if (Array.isArray(saved)) hidden = new Set(saved);
+    } catch (e) { /* залишаємо колонки за замовчуванням */ }
+
+    COLUMNS.forEach(([key, title]) => {
+        const label = document.createElement('label');
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.checked = !hidden.has(key);
+        box.onchange = () => {
+            if (box.checked) hidden.delete(key); else hidden.add(key);
+            try { localStorage.setItem(COLUMNS_KEY, JSON.stringify([...hidden])); } catch (e) { /* не критично */ }
+            render();
+        };
+        label.append(box, ' ' + title);
+        byId('columnList').appendChild(label);
+    });
 
     function options(id, all, values, label) {
         const select = byId(id), current = select.value;
@@ -930,13 +1005,24 @@
     }
 
     async function exportXlsx() {
-        const sheets = [['persons', 'По особах'], ['months', 'По місяцях'], ['kills', 'Збиття']].map(([id, name]) => ({
+        const sheet = (id, name) => ({
             name: name,
+            colors: Array.from(byId(id).rows).map(tr => tr.className),
             rows: Array.from(byId(id).rows).map(tr => Array.from(tr.cells).map(td => {
                 const box = td.querySelector('input');
                 return box ? (box.checked ? 'Так' : 'Ні') : td.textContent;
             }))
-        }));
+        });
+        const sheets = [sheet('persons', 'По особах'), sheet('months', 'По місяцях')];
+        // окремий аркуш для кожної вкладки, потім повертаємо відкриту
+        const current = tab;
+        [['all', 'Всі збиття'], ['paid', 'Виплачені'], ['unpaid', 'Не виплачені']].forEach(([key, name]) => {
+            tab = key;
+            render();
+            sheets.push(sheet('kills', name));
+        });
+        tab = current;
+        render();
         try {
             const res = await fetch('/payments/api/export', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sheets) });
@@ -953,6 +1039,13 @@
     }
 
     byId('year').onchange = byId('month').onchange = render;
+    // друкуємо у світлій темі, потім повертаємо темну
+    let wasDark = false;
+    window.addEventListener('beforeprint', () => {
+        wasDark = document.body.classList.contains('dark-theme');
+        document.body.classList.remove('dark-theme');
+    });
+    window.addEventListener('afterprint', () => document.body.classList.toggle('dark-theme', wasDark));
     load();
 </script>
 <div th:replace="~{fragments :: sidebar-js}"></div>
