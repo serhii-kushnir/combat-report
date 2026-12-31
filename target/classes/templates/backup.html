@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Резервні копії</title>
+<link th:replace="~{fragments :: sidebar-css}">
+<style>
+        /* ===== CSS ЗМІННІ ===== */
+        :root {
+            --bg-body: #f0f2f5;
+            --bg-card: #ffffff;
+            --bg-toolbar: #ffffff;
+            --bg-table: #ffffff;
+            --bg-table-header: #1a237e;
+            --bg-input: #ffffff;
+            --bg-modal: rgba(0,0,0,0.5);
+            --bg-hover: #f5f9ff;
+            --bg-confirm: #ffffff;
+            --bg-stat: #ffffff;
+            --bg-badge-success: #e8f5e9;
+            --bg-badge-warning: #fff3e0;
+            --bg-row-success: #e8f5e9;
+            --bg-row-success-span: #c8e6c9;
+            --text-primary: #222222;
+            --text-secondary: #555555;
+            --text-light: #999999;
+            --text-white: #ffffff;
+            --text-muted: #666666;
+            --text-note: #666666;
+            --text-loss-reason: #c62828;
+            --border-color: #ccc;
+            --border-light: #f0f0f0;
+            --shadow-color: rgba(0,0,0,0.1);
+            --shadow-strong: rgba(0,0,0,0.2);
+            --shadow-light: rgba(0,0,0,0.05);
+            --toast-success: #2e7d32;
+            --toast-error: #c62828;
+            --badge-success-text: #2e7d32;
+            --badge-warning-text: #e65100;
+            --stat-num-color: #1976d2;
+            --stat-num-hits: #2e7d32;
+            --stat-num-loss: #d32f2f;
+            --topbar-color: #1a237e;
+            --btn-primary-bg: #1565c0;
+            --btn-primary-hover: #0d47a1;
+            --btn-success-bg: #2e7d32;
+            --btn-success-hover: #1b5e20;
+            --btn-warning-bg: #e65100;
+            --btn-warning-hover: #bf360c;
+            --btn-danger-bg: #c62828;
+            --btn-danger-hover: #b71c1c;
+            --btn-print: #607d8b;
+            --btn-print-hover: #546e7a;
+        }
+
+        /* Темна тема */
+        body.dark-theme {
+            --bg-body: #1e1e24;
+            --bg-card: #2d2d35;
+            --bg-toolbar: #2d2d35;
+            --bg-table: #2d2d35;
+            --bg-table-header: #2a2a3a;
+            --bg-input: #3a3a44;
+            --bg-modal: rgba(0,0,0,0.7);
+            --bg-hover: #3a3a44;
+            --bg-confirm: #2d2d35;
+            --bg-stat: #2d2d35;
+            --bg-badge-success: #1a3a1a;
+            --bg-badge-warning: #3a2a1a;
+            --bg-row-success: #1a2a1a;
+            --bg-row-success-span: #1a3a1a;
+            --text-primary: #e8e8ec;
+            --text-secondary: #b0b0b8;
+            --text-light: #88888f;
+            --text-white: #ffffff;
+            --text-muted: #a0a0a8;
+            --text-note: #b0b0b8;
+            --text-loss-reason: #ef9a9a;
+            --border-color: #3d3d48;
+            --border-light: #3d3d48;
+            --shadow-color: rgba(0,0,0,0.4);
+            --shadow-strong: rgba(0,0,0,0.5);
+            --shadow-light: rgba(0,0,0,0.3);
+            --badge-success-text: #81c784;
+            --badge-warning-text: #ffb74d;
+            --stat-num-color: #5a8ac5;
+            --stat-num-hits: #81c784;
+            --stat-num-loss: #ef9a9a;
+            --topbar-color: #90caf9;
+            --btn-primary-bg: #2a4a7a;
+            --btn-primary-hover: #3a5a8a;
+            --btn-success-bg: #2a4a2a;
+            --btn-success-hover: #3a5a3a;
+            --btn-warning-bg: #7a5a2a;
+            --btn-warning-hover: #8a6a3a;
+            --btn-danger-bg: #6a2a3a;
+            --btn-danger-hover: #7a3a4a;
+            --btn-print: #4a5a6a;
+            --btn-print-hover: #5a6a7a;
+        }
+
+        /* ===== АНІМАЦІЯ ПОЯВИ ===== */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeInRow {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .toolbar { animation: fadeIn 0.4s ease forwards; opacity: 0; }
+        .stats-row { animation: fadeIn 0.4s ease forwards; opacity: 0; animation-delay: 0.05s; }
+        .table-wrap { animation: fadeIn 0.5s ease forwards; opacity: 0; animation-delay: 0.10s; }
+        .load-more-container { animation: fadeIn 0.4s ease forwards; opacity: 0; animation-delay: 0.15s; }
+        .pagination { animation: fadeIn 0.4s ease forwards; opacity: 0; animation-delay: 0.20s; }
+
+        /* Анімація рядків таблиці */
+        #tableBody tr {
+            animation: fadeInRow 0.3s ease forwards;
+            opacity: 0;
+        }
+        #tableBody tr:nth-child(1) { animation-delay: 0.02s; }
+        #tableBody tr:nth-child(2) { animation-delay: 0.04s; }
+        #tableBody tr:nth-child(3) { animation-delay: 0.06s; }
+        #tableBody tr:nth-child(4) { animation-delay: 0.08s; }
+        #tableBody tr:nth-child(5) { animation-delay: 0.10s; }
+        #tableBody tr:nth-child(6) { animation-delay: 0.12s; }
+        #tableBody tr:nth-child(7) { animation-delay: 0.14s; }
+        #tableBody tr:nth-child(8) { animation-delay: 0.16s; }
+        #tableBody tr:nth-child(9) { animation-delay: 0.18s; }
+        #tableBody tr:nth-child(10) { animation-delay: 0.20s; }
+        #tableBody tr:nth-child(11) { animation-delay: 0.22s; }
+        #tableBody tr:nth-child(12) { animation-delay: 0.24s; }
+        #tableBody tr:nth-child(13) { animation-delay: 0.26s; }
+        #tableBody tr:nth-child(14) { animation-delay: 0.28s; }
+        #tableBody tr:nth-child(15) { animation-delay: 0.30s; }
+        #tableBody tr:nth-child(16) { animation-delay: 0.32s; }
+        #tableBody tr:nth-child(17) { animation-delay: 0.34s; }
+        #tableBody tr:nth-child(18) { animation-delay: 0.36s; }
+        #tableBody tr:nth-child(19) { animation-delay: 0.38s; }
+        #tableBody tr:nth-child(20) { animation-delay: 0.40s; }
+
+        /* ===== ОСНОВНІ СТИЛІ ===== */
+        .topbar {
+            background: var(--bg-card);
+            padding: 12px 20px;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--topbar-color);
+            transition: background 0.3s, color 0.3s, border-color 0.3s;
+        }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: var(--bg-body);
+            color: var(--text-primary);
+            transition: background 0.3s, color 0.3s;
+            margin: 0;
+        }
+        .container { padding: 16px 20px; }
+
+        /* ===== ТУЛБАР ===== */
+        .toolbar {
+            background: var(--bg-toolbar);
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            box-shadow: 0 1px 4px var(--shadow-color);
+            transition: background 0.3s, box-shadow 0.3s;
+        }
+
+        .crew-cell {
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-width: 220px;
+            max-height: 80px;
+            overflow: hidden;
+            cursor: pointer;
+            font-size: 11px;
+            line-height: 1.3;
+        }
+        .crew-cell.expanded {
+            max-height: none;
+        }
+
+        /* ===== СТИЛІ КНОПОК З АНІМАЦІЄЮ ===== */
+        .btn {
+            padding: 6px 14px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            line-height: 1.4;
+            box-shadow: 0 1px 2px var(--shadow-light);
+        }
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px var(--shadow-color);
+        }
+        .btn:active {
+            transform: translateY(1px);
+        }
+        .btn i { line-height: 1; }
+
+        .btn-primary {
+            background: var(--btn-primary-bg);
+            color: var(--text-white);
+        }
+        .btn-primary:hover { background: var(--btn-primary-hover); }
+
+        .btn-success {
+            background: var(--btn-success-bg);
+            color: var(--text-white);
+        }
+        .btn-success:hover { background: var(--btn-success-hover); }
+
+        .btn-warning {
+            background: var(--btn-warning-bg);
+            color: var(--text-white);
+        }
+        .btn-warning:hover { background: var(--btn-warning-hover); }
+
+        .btn-danger {
+            background: var(--btn-danger-bg);
+            color: var(--text-white);
+        }
+        .btn-danger:hover { background: var(--btn-danger-hover); }
+
+        .btn-print {
+            background: var(--btn-print);
+            color: white;
+        }
+        .btn-print:hover {
+            background: var(--btn-print-hover);
+        }
+
+        .btn-sm { padding: 4px 9px; font-size: 11px; }
+
+        /* ===== ПОЛЯ ВВОДУ ===== */
+        select, input[type=text], input[type=number], input[type=date], input[type=time] {
+            padding: 7px 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            font-size: 13px;
+            font-family: inherit;
+            background: var(--bg-input);
+            color: var(--text-primary);
+            transition: background 0.3s, color 0.3s, border-color 0.3s;
+        }
+
+        /* ===== СТАТИСТИКА (ОДИН РЯДОК) ===== */
+        .stats-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+            flex-wrap: nowrap;
+            width: 100%;
+        }
+        .stats-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: nowrap;
+        }
+        .stat-card {
+            background: var(--bg-stat);
+            border-radius: 8px;
+            padding: 8px 12px;
+            text-align: center;
+            box-shadow: 0 1px 4px var(--shadow-color);
+            min-width: 80px;
+            max-width: 120px;
+            flex-shrink: 1;
+            transition: background 0.3s, box-shadow 0.3s;
+        }
+        .stat-card .num {
+            font-size: 22px;
+            font-weight: bold;
+            color: var(--stat-num-color);
+            transition: color 0.3s;
+        }
+        .stat-card .lbl {
+            font-size: 10px;
+            color: var(--text-secondary);
+            transition: color 0.3s;
+        }
+        .stat-card .num.hits { color: var(--stat-num-hits); }
+        .stat-card .num.loss { color: var(--stat-num-loss); }
+        .stat-card .num.enemy { color: #757575; }
+        body.dark-theme .stat-card .num.enemy { color: #bdbdbd; }
+
+        /* ===== ТАБЛИЦЯ ===== */
+        .table-wrap {
+            overflow: auto;
+            max-height: 75vh;
+            position: relative;
+            border-radius: 8px;
+            box-shadow: 0 1px 4px var(--shadow-color);
+            transition: box-shadow 0.3s;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--bg-table);
+            min-width: 2400px;
+            transition: background 0.3s;
+        }
+        thead {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: var(--bg-table-header);
+            color: var(--text-white);
+            transition: background 0.3s;
+        }
+        th {
+            padding: 9px 8px;
+            font-size: 12px;
+            font-weight: 600;
+            text-align: center;
+            white-space: nowrap;
+            cursor: pointer;
+            user-select: none;
+            border-bottom: 1px solid var(--bg-table-header);
+            transition: background 0.3s;
+        }
+        th:hover {
+            background: var(--bg-hover);
+        }
+        th.sort-asc::after { content: ' ▲'; font-size: 10px; }
+        th.sort-desc::after { content: ' ▼'; font-size: 10px; }
+
+        td {
+            padding: 7px 8px;
+            font-size: 12px;
+            border-bottom: 1px solid var(--border-light);
+            color: var(--text-primary);
+            vertical-align: top;
+            transition: border-color 0.3s, color 0.3s;
+        }
+        tr:hover td { background: var(--bg-hover); }
+        .actions-col,
+        .actions-cell {
+            white-space: nowrap;
+            text-align: center;
+            min-width: 120px;
+            vertical-align: middle;
+        }
+
+        .badge-success {
+            background: var(--bg-badge-success);
+            color: var(--badge-success-text);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 11px;
+            transition: background 0.3s, color 0.3s;
+        }
+        .badge-warning {
+            background: var(--bg-badge-warning);
+            color: var(--badge-warning-text);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 11px;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        .row-success td {
+            background: var(--bg-row-success) !important;
+            transition: background 0.3s;
+        }
+        .row-success td span {
+            background: var(--bg-row-success-span) !important;
+            color: var(--badge-success-text) !important;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        /* Сірий рядок: причина втрати "Ураження противника" (має пріоритет над зеленим) */
+        #tableBody tr.row-hit td { background: #d6d6d6 !important; }
+        body.dark-theme #tableBody tr.row-hit td { background: #4a4a52 !important; }
+
+        /* ===== МОДАЛЬНЕ ВІКНО ===== */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: var(--bg-modal);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.3s;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal {
+            background: var(--bg-card);
+            border-radius: 10px;
+            padding: 24px;
+            width: 750px;
+            max-width: 96vw;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 8px 32px var(--shadow-strong);
+            transition: background 0.3s, box-shadow 0.3s;
+        }
+        .modal h2 {
+            margin: 0 0 18px;
+            font-size: 17px;
+            color: var(--text-primary);
+            transition: color 0.3s;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .form-group.full { grid-column: 1 / -1; }
+        label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            transition: color 0.3s;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            padding: 7px 9px;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            font-size: 13px;
+            font-family: inherit;
+            background: var(--bg-input);
+            color: var(--text-primary);
+            transition: background 0.3s, color 0.3s, border-color 0.3s;
+        }
+        .form-group textarea { height: 80px; resize: vertical; }
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 18px;
+        }
+
+        .confirm-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: var(--bg-modal);
+            z-index: 1100;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.3s;
+        }
+        .confirm-overlay.open { display: flex; }
+        .confirm-box {
+            background: var(--bg-confirm);
+            border-radius: 10px;
+            padding: 24px;
+            width: 340px;
+            box-shadow: 0 8px 32px var(--shadow-strong);
+            transition: background 0.3s, box-shadow 0.3s;
+        }
+        .confirm-box p {
+            margin: 0 0 16px;
+            color: var(--text-primary);
+        }
+        .confirm-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 10px 18px;
+            border-radius: 6px;
+            color: white;
+            font-size: 13px;
+            font-weight: 600;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 9999;
+        }
+        .toast.show { opacity: 1; }
+        .toast.ok { background: var(--toast-success); }
+        .toast.err { background: var(--toast-error); }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-light);
+            transition: color 0.3s;
+        }
+
+        .note-cell {
+            max-height: 60px;
+            overflow: hidden;
+            cursor: pointer;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            transition: max-height 0.2s ease, color 0.3s;
+        }
+        .note-cell.expanded {
+            max-height: 500px;
+            -webkit-line-clamp: unset;
+            display: block;
+        }
+        .note-cell:hover { color: var(--btn-primary-bg); }
+
+        /* ===== ПАГІНАЦІЯ ===== */
+        .pagination {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 0;
+        }
+        .pagination button {
+            padding: 4px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background: var(--bg-card);
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 13px;
+            color: var(--text-primary);
+        }
+        .pagination button:hover:not(:disabled) {
+            background: var(--bg-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 2px 6px var(--shadow-color);
+        }
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .pagination .page-info {
+            font-size: 13px;
+            color: var(--text-secondary);
+            padding: 4px 8px;
+        }
+
+        /* ===== КНОПКА "ЗАВАНТАЖИТИ ЩЕ" ===== */
+        .load-more-container {
+            display: flex;
+            justify-content: center;
+            margin-top: 8px;
+        }
+        .load-more-container .btn {
+            padding: 6px 18px;
+        }
+
+        /* ===== АДАПТИВ ===== */
+        @media (max-width: 768px) {
+            .toolbar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .stats-row {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            .stats-group {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            .stat-card {
+                min-width: 70px;
+                padding: 6px 10px;
+            }
+            .stat-card .num {
+                font-size: 18px;
+            }
+            .stat-card .lbl {
+                font-size: 9px;
+            }
+            .modal {
+                padding: 16px;
+                width: 100%;
+            }
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            .table-wrap {
+                max-height: 50vh;
+            }
+        }
+
+        /* ===== ДРУК ===== */
+        @media print {
+            .sidebar,
+            .toolbar,
+            .stats-row,
+            .no-print,
+            .btn,
+            .btn-print,
+            .btn-success,
+            .btn-primary,
+            .pagination,
+            .load-more-container {
+                display: none !important;
+            }
+            body {
+                background: white !important;
+                color: black !important;
+                font-size: 10px !important;
+            }
+            .main-content {
+                margin-left: 0 !important;
+                padding: 0 !important;
+            }
+            .container {
+                padding: 10px !important;
+                max-width: 100% !important;
+            }
+            .table-wrap {
+                overflow: visible !important;
+                box-shadow: none !important;
+                border: 1px solid #ccc !important;
+                border-radius: 0 !important;
+                max-height: none !important;
+            }
+            table {
+                background: white !important;
+                width: 100% !important;
+                border-collapse: collapse;
+                font-size: 8px !important;
+            }
+            thead {
+                background: #1a237e !important;
+                color: white !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            thead th {
+                background: #1a237e !important;
+                color: white !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                padding: 4px 4px !important;
+                font-size: 8px !important;
+                border: 1px solid #1a237e !important;
+                text-align: center !important;
+            }
+            td {
+                color: black !important;
+                border: 1px solid #ddd !important;
+                font-size: 7px !important;
+                padding: 3px 3px !important;
+                line-height: 1.3 !important;
+                background: white !important;
+                text-align: center !important;
+            }
+            tr {
+                page-break-inside: avoid;
+            }
+            .row-success td {
+                background: #e8f5e9 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .badge-success {
+                background: #c8e6c9 !important;
+                color: #2e7d32 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                padding: 1px 4px !important;
+                border-radius: 3px !important;
+            }
+            .badge-warning {
+                background: #fff3e0 !important;
+                color: #e65100 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                padding: 1px 4px !important;
+                border-radius: 3px !important;
+            }
+            .note-cell {
+                max-height: none !important;
+                -webkit-line-clamp: unset !important;
+                display: block !important;
+                overflow: visible !important;
+                white-space: normal !important;
+            }
+            .actions-col,
+            td:last-child,
+            th:last-child {
+                display: none !important;
+            }
+            .dark-theme td {
+                color: black !important;
+                background: white !important;
+            }
+            .dark-theme thead {
+                background: #1a237e !important;
+                color: white !important;
+            }
+            .dark-theme thead th {
+                background: #1a237e !important;
+                color: white !important;
+            }
+            .dark-theme .row-success td {
+                background: #e8f5e9 !important;
+            }
+            @page {
+                size: landscape;
+                margin: 5mm 4mm 5mm 4mm;
+            }
+        }
+    </style>
+<style>
+ form,h2,#message{color:var(--text-primary)} h2{font-size:15px;margin:16px 0 8px}
+ form label{display:inline-block;margin:6px 14px 6px 0}
+ table{min-width:400px}
+ #warning{margin:auto;max-width:440px;width:92%;padding:22px;border:0;border-top:6px solid #c62828;border-radius:10px;background:#fff;color:#222;box-shadow:0 10px 40px #0006}
+ body.dark-theme #warning{background:#2b2b33;color:#eee}
+ #warning::backdrop{background:#000a}
+ #warning h3{margin:0 0 10px;color:#c62828}
+ #warning p{margin:8px 0;line-height:1.4;overflow-wrap:anywhere}
+ #warning div{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+</style>
+</head>
+<body>
+<div class="layout">
+<div th:replace="~{fragments :: sidebar('backup')}"></div>
+<div class="main-content"><div class="container">
+<h2>Налаштування резервного копіювання</h2>
+<details open style="color:var(--text-primary);margin-bottom:10px">
+ <summary>ℹ️ Як це працює</summary>
+ <ul>
+  <li>Копію можна робити під час роботи, зупиняти застосунок не потрібно.</li>
+  <li>Автоматична копія створюється у вибрані дні після вказаної години, якщо застосунок запущений.</li>
+  <li>Старі автоматичні копії видаляються понад задану кількість, ручні залишаються.</li>
+  <li>Після кнопки «Відновити» перезапустіть застосунок: лише тоді база заміниться.</li>
+  <li>Копії містять персональні дані. Тримайте ще одну на іншому захищеному диску.</li>
+ </ul>
+</details>
+<form id="form">
+ <div><label><input type="checkbox" id="auto"> Автоматичні копії</label></div>
+ <div id="days">Дні: </div>
+ <div><label>Година (0–23) <input type="number" id="hour" min="0" max="23" required></label>
+ <label>Зберігати автоматичних копій <input type="number" id="keep" min="1" required></label></div>
+ <div><label>Папка на сервері <input type="text" id="folder" size="50" required></label></div>
+ <button class="btn btn-success">💾 Зберегти</button>
+ <input type="text" id="newNote" maxlength="300" placeholder="Примітка до нової копії" onkeydown="if(event.key==='Enter')event.preventDefault()">
+ <button type="button" class="btn btn-primary" id="create">➕ Створити копію зараз</button>
+</form>
+<p id="message"></p>
+<h2>Наявні копії</h2>
+<div class="table-wrap"><table><thead><tr><th>Файл</th><th>Розмір</th><th>Примітка</th><th>Дія</th></tr></thead><tbody id="copies"></tbody></table></div>
+</div></div></div>
+<dialog id="warning">
+ <h3>⚠️ Відновлення бази</h3>
+ <p>Копія: <b id="warningName"></b></p>
+ <p>Усі зміни, зроблені після цієї копії, зникнуть із застосунку. База заміниться після його перезапуску.</p>
+ <form method="dialog"><div>
+  <button class="btn btn-primary" value="cancel" autofocus>Скасувати</button>
+  <button class="btn btn-danger" value="ok">♻️ Відновити</button>
+ </div></form>
+</dialog>
+<script th:inline="none">
+const byId = id => document.getElementById(id);
+['Пн','Вт','Ср','Чт','Пт','Сб','Нд'].forEach((name, i) => {
+    const label = byId('days').appendChild(document.createElement('label'));
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.value = i + 1;
+    label.append(box, ' ' + name);
+});
+const dayBoxes = () => Array.from(byId('days').querySelectorAll('input'));
+
+async function load(fill) {
+    try {
+        const res = await fetch('/backup/api');
+        if (!res.ok || res.redirected) throw new Error('немає доступу');
+        const data = await res.json(), s = data.settings;
+        if (fill) {
+            byId('auto').checked = s.auto;
+            ['hour', 'keep', 'folder'].forEach(k => byId(k).value = s[k]);
+            dayBoxes().forEach(b => b.checked = s.days.includes(Number(b.value)));
+        }
+        byId('copies').textContent = '';
+        data.copies.forEach(c => {
+            const row = byId('copies').insertRow();
+            row.insertCell().textContent = c.name;
+            row.insertCell().textContent = (c.size / 1048576).toFixed(2) + ' МБ';
+            const note = row.insertCell().appendChild(document.createElement('input'));
+            note.type = 'text';
+            note.maxLength = 300;
+            note.value = c.note;
+            note.placeholder = 'Додати примітку';
+            note.style.width = '100%';
+            note.onchange = () => saveNote(c.name, note.value);
+            const button = row.insertCell().appendChild(document.createElement('button'));
+            button.type = 'button';
+            button.className = 'btn btn-danger btn-sm';
+            button.textContent = '♻️ Відновити';
+            button.onclick = () => restore(c.name);
+        });
+    } catch (e) {
+        byId('message').textContent = '⚠️ ' + e.message;
+    }
+}
+
+async function saveNote(name, note) {
+    try {
+        const res = await fetch('/backup/api/note?' + new URLSearchParams({ name: name, note: note }), { method: 'PUT' });
+        if (!res.ok || res.redirected) throw new Error('примітку не збережено');
+        byId('message').textContent = await res.text();
+    } catch (e) {
+        byId('message').textContent = '⚠️ ' + e.message;
+    }
+}
+
+async function send(options) {
+    byId('message').textContent = 'Зачекайте…';
+    try {
+        const query = options.method === 'POST' ? '?' + new URLSearchParams({ note: byId('newNote').value }) : '';
+        const res = await fetch('/backup/api' + query, options);
+        if (res.ok && options.method === 'POST') byId('newNote').value = '';
+        byId('message').textContent = await res.text();
+        await load(false);
+    } catch (e) {
+        byId('message').textContent = '⚠️ ' + e.message;
+    }
+}
+
+// повертає true, лише якщо натиснуто «Відновити» (Esc та «Скасувати» - ні)
+function askRestore(name) {
+    const dialog = byId('warning');
+    byId('warningName').textContent = name;
+    dialog.returnValue = '';
+    dialog.showModal();
+    return new Promise(resolve => dialog.addEventListener('close', () => resolve(dialog.returnValue === 'ok'), { once: true }));
+}
+
+async function restore(name) {
+    if (!await askRestore(name)) return;
+    byId('message').textContent = 'Зачекайте…';
+    try {
+        const res = await fetch('/backup/api/restore?name=' + encodeURIComponent(name), { method: 'POST' });
+        byId('message').textContent = await res.text();
+        await load(false);
+    } catch (e) {
+        byId('message').textContent = '⚠️ ' + e.message;
+    }
+}
+
+byId('form').onsubmit = e => {
+    e.preventDefault();
+    send({ method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+        auto: byId('auto').checked,
+        days: dayBoxes().filter(b => b.checked).map(b => Number(b.value)),
+        hour: Number(byId('hour').value), keep: Number(byId('keep').value), folder: byId('folder').value }) });
+};
+byId('create').onclick = () => send({ method: 'POST' });
+load(true);
+</script>
+<div th:replace="~{fragments :: sidebar-js}"></div>
+</body>
+</html>
