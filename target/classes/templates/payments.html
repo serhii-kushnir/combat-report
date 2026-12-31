@@ -752,6 +752,20 @@
         #kills tr.partial td{background:#fff3b0 !important}
         body.dark-theme #kills tr.paid td{background:#2e5d34 !important}
         body.dark-theme #kills tr.partial td{background:#6b5d1f !important}
+
+        #statement{display:none}
+        #search{padding:6px 10px;min-width:220px}
+        .paid-info{font-size:11px;opacity:.7}
+        a.person{color:inherit}
+        @media screen{ body.one-person #statement .table-wrap{height:calc(100vh - 210px);min-height:300px;max-height:none} }
+        .back{display:none}
+        body.one-person .container > *:not(#statement):not(.toolbar){display:none !important}
+        body.one-person #statement{display:block}
+        body.one-person #search{display:none}
+        body.one-person .back{display:inline-block}
+        @media print {
+            body.one-person .toolbar, body.one-person .back{display:none !important}
+        }
         #columns summary{cursor:pointer;color:var(--text-primary)}
         #columnList{display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 0;color:var(--text-primary);font-size:13px}
     </style>
@@ -773,6 +787,14 @@
             td.sum { white-space:nowrap !important; }
             tr, .stats-row { break-inside:avoid; }
             h2 { break-after:avoid; }
+            /* на вузькому аркуші не перетворювати рядки на мобільні картки */
+            .main-content .container .table-wrap table { display:table !important; }
+            .main-content .container .table-wrap table thead { display:table-header-group !important; }
+            .main-content .container .table-wrap table tbody { display:table-row-group !important; }
+            .main-content .container .table-wrap table tr { display:table-row !important; margin:0 !important; padding:0 !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; }
+            .main-content .container .table-wrap table th, .main-content .container .table-wrap table td:not([style*="display: none"]) { display:table-cell !important; width:auto !important; text-align:left; border:1px solid #999 !important; }
+            .main-content .container .table-wrap table td.sum { text-align:right; }
+            .main-content .container .table-wrap table td::before { content:none !important; display:none !important; }
             #columns { display:none !important; }
             #tabs .btn:not(.active) { display:none !important; }
             #tabs .btn.active { display:inline-block !important; }
@@ -788,7 +810,9 @@
     <div th:replace="~{fragments :: sidebar('payments')}"></div>
     <div class="main-content"><div class="container">
         <div class="toolbar">
+            <a class="btn btn-primary back" href="/payments">← Усі особи</a>
             <select id="year"></select><select id="month"></select>
+            <input type="search" id="search" placeholder="🔍 Пошук за прізвищем">
             <button class="btn btn-warning" onclick="exportXlsx()">📤 Експорт xlsx</button>
             <button class="btn btn-print" onclick="window.print()">Друк</button>
         </div>
@@ -804,14 +828,16 @@
             <details id="columns"><summary class="btn btn-warning">⚙️ Колонки</summary><div id="columnList"></div></details>
         </div>
         <div class="table-wrap" id="killsWrap"><table id="kills"></table></div>
+        <div id="statement"></div>
     </div></div></div>
 <script th:inline="none">
     const MAIN = 36540;   // за кожне збиття
-    const SHARE = 9135;   // на одну особу (36 540 / 4)
-    const GROUP = 3000;   // за групу, по особах не ділиться
+    // MAIN ділиться порівну на весь екіпаж кожного збиття
+    const GROUP = 3000;   // кожній особі один раз за день, скільки б збиттів не було
     const NAMES = ['Січень','Лютий','Березень','Квітень','Травень','Червень','Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'];
     let rows = [];
-    const byId = id => document.getElementById(id);
+    const els = {};
+    const byId = id => document.getElementById(id) || els[id];
     const money = v => v.toLocaleString('uk-UA') + ' ₴';
 
     function people(text) {
@@ -847,15 +873,18 @@
         const box = document.createElement('input');
         box.type = 'checkbox';
         box.checked = row[field];
-        box.title = row.updatedBy ? 'Останні зміни: ' + row.updatedBy : '';
         box.onchange = async () => {
-            const body = { paidMain: row.paidMain, paidGroup: row.paidGroup };
-            body[field] = box.checked;
+            const targets = field === 'paidGroup' && row.date
+                ? rows.filter(r => r.date === row.date && crewKey(r) === crewKey(row))
+                : [row];
             box.disabled = true;
             try {
-                const res = await fetch('/payments/api/' + row.id, {
-                    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-                if (!res.ok || res.redirected) throw new Error('статус не збережено');
+                for (const r of targets) {
+                    const body = { paidMain: r.paidMain, paidGroup: r.paidGroup, [field]: box.checked };
+                    const res = await fetch('/payments/api/' + r.id, {
+                        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+                    if (!res.ok || res.redirected) throw new Error('статус не збережено');
+                }
                 await load();
             } catch (e) {
                 box.checked = row[field];
@@ -863,7 +892,12 @@
                 byId('error').textContent = '⚠️ ' + e.message;
             }
         };
-        return box;
+        const wrap = document.createElement('div');
+        const info = document.createElement('div');
+        info.className = 'paid-info';
+        info.textContent = paidInfo(row, field === 'paidMain' ? 'main' : 'group');
+        wrap.append(box, info);
+        return wrap;
     }
 
     const fullyPaid = r => r.paidMain && r.paidGroup;
@@ -874,36 +908,131 @@
     };
     let tab = 'all';
 
+    const crewKey = r => people(r.personnel).map(n => n.toLowerCase()).sort().join('|');
+    // ключ добової виплати: день + склад екіпажу
+    const dayCrew = r => r.date ? r.date + '|' + crewKey(r) : 'id' + r.id;
+
+    // об'єднує комірку 3 000 ₴ для збиттів одного дня
+    function mergeDays(shown, column) {
+        const trs = Array.from(byId('kills').tBodies[0].rows);
+        for (let i = 0, j; i < shown.length; i = j) {
+            for (j = i + 1; j < shown.length && dayCrew(shown[j]) === dayCrew(shown[i]); j++) {
+                trs[j].cells[column].style.display = 'none';
+            }
+            if (j - i > 1) {
+                const cell = trs[i].cells[column];
+                cell.rowSpan = j - i;
+                cell.style.verticalAlign = 'middle';
+                cell.style.borderLeft = '4px solid #1a237e';
+                cell.appendChild(document.createElement('div')).textContent = 'одна виплата за день (збиттів: ' + (j - i) + ')';
+            }
+        }
+    }
+
+    // дата та автор позначки виплати
+    function paidInfo(r, kind) {
+        const at = r.status && r.status[kind + 'At'];
+        if (!at) return '';
+        return at.slice(0, 10).split('-').reverse().join('.');
+    }
+    // збережена сума виплати, інакше чинна ставка
+    const mainSum = r => (r.paidMain && r.status && r.status.mainAmount) || MAIN;
+    const groupSum = r => (r.paidGroup && r.status && r.status.groupAmount) || GROUP;
+    const matches = name => name.toLowerCase().includes(byId('search').value.trim().toLowerCase());
+    const found = r => !byId('search').value.trim() || people(r.personnel).some(matches);
+
+    // відомість по одній особі за вибраний період
+    function statement(name, list) {
+        const own = list.filter(r => people(r.personnel).includes(name));
+        const seen = new Set();
+        let total = 0, paid = 0;
+        const lines = own.map((r, i) => {
+            const share = mainSum(r) / people(r.personnel).length;
+            total += share;
+            if (r.paidMain) paid += share;
+            let day = '—';
+            if (!seen.has(r.date || r.id)) {
+                seen.add(r.date || r.id);
+                const same = own.filter(x => (x.date || x.id) === (r.date || r.id));
+                const done = same.find(x => x.paidGroup);
+                const sum = done ? groupSum(done) : GROUP;
+                total += sum;
+                if (done) paid += sum;
+                day = money(sum) + (done ? ' · виплачено ' + paidInfo(done, 'group') : ' · не виплачено');
+            }
+            return [i + 1, r.date ? r.date.split('-').reverse().join('.') : '', String(r.record.target || ''),
+                people(r.personnel).length, money(Math.round(share)),
+                r.paidMain ? 'виплачено ' + paidInfo(r, 'main') : 'не виплачено', day];
+        });
+        const box = byId('statement');
+        box.textContent = '';
+        box.appendChild(document.createElement('h2')).textContent = 'Відомість: ' + name;
+        box.appendChild(document.createElement('p')).textContent = 'Нараховано: ' + money(Math.round(total))
+            + '; виплачено: ' + money(Math.round(paid)) + '; до виплати: ' + money(Math.round(total) - Math.round(paid));
+        const wrap = box.appendChild(document.createElement('div'));
+        wrap.className = 'table-wrap';
+        wrap.appendChild(document.createElement('table')).id = 'own';
+        els.own = wrap.firstChild;
+        table('own', ['№', 'Дата', 'Ціль', 'Осіб в екіпажі', 'Частка', 'Статус', '3 000 ₴ за день'], lines);
+        const trs = Array.from(els.own.tBodies[0].rows);
+        const day = r => r.date || r.id;
+        for (let i = 0, j; i < own.length; i = j) {
+            for (j = i + 1; j < own.length && day(own[j]) === day(own[i]); j++) trs[j].cells[6].style.display = 'none';
+            if (j - i > 1) {
+                trs[i].cells[6].rowSpan = j - i;
+                trs[i].cells[6].style.verticalAlign = 'middle';
+                trs[i].cells[6].style.borderLeft = '4px solid #1a237e';
+            }
+        }
+        els.summary = [['Відомість', name], ['Нараховано', money(Math.round(total))], ['Виплачено', money(Math.round(paid))],
+            ['До виплати', money(Math.round(total) - Math.round(paid))], []];
+    }
+
+    const PARAMS = new URLSearchParams(location.search);
+    const PERSON = PARAMS.get('person');
+    if (PERSON) document.body.classList.add('one-person');
+    let paramsApplied = false;
+
     function render() {
         const y = byId('year').value, m = byId('month').value;
         const list = rows.filter(r => (!y || (r.date || '').startsWith(y)) && (!m || (r.date || '').slice(5, 7) === m));
+        list.sort((a, b) => (a.date || '').localeCompare(b.date || '') || crewKey(a).localeCompare(crewKey(b)));
         const persons = new Map(), months = new Map();
-        let mainPaid = 0, groupPaid = 0, noCrew = 0;
+        let mainPaid = 0, mainPaidSum = 0, noCrew = 0;
+        const days = new Map(); // особа + день -> одна виплата 3000
         list.forEach(r => {
-            if (r.paidMain) mainPaid++;
-            if (r.paidGroup) groupPaid++;
+            if (r.paidMain) { mainPaid++; mainPaidSum += mainSum(r); }
             const crew = people(r.personnel);
-            if (!crew.length || crew.length > 4) noCrew++;
+            if (!crew.length) noCrew++;
             crew.forEach(name => {
-                const p = persons.get(name) || { count: 0, paid: 0 };
+                const p = persons.get(name) || { count: 0, sum: 0, paid: 0 };
+                const share = mainSum(r) / crew.length;
                 p.count++;
-                if (r.paidMain) p.paid++;
+                p.sum += share;
+                if (r.paidMain) p.paid += share;
                 persons.set(name, p);
+                const dayKey = name + '|' + (r.date || r.id);
+                const day = days.get(dayKey) || { name: name, month: (r.date || '').slice(0, 7), paid: false, amount: GROUP };
+                if (r.paidGroup) day.amount = groupSum(r);
+                day.paid = day.paid || r.paidGroup;
+                days.set(dayKey, day);
             });
             const key = (r.date || '').slice(0, 7);
-            const s = months.get(key) || { count: 0, paid: 0, group: 0 };
+            const s = months.get(key) || { count: 0, paid: 0, sum: 0 };
             s.count++;
-            if (r.paidMain) s.paid++;
-            if (r.paidGroup) s.group++;
+            if (r.paidMain) { s.paid++; s.sum += mainSum(r); }
             months.set(key, s);
         });
 
+        const dayList = Array.from(days.values());
+        const daySum = items => items.reduce((sum, d) => sum + d.amount, 0);
+        const groupPaid = dayList.filter(d => d.paid).length;
         byId('cards').textContent = '';
         [['Знищено цілей', list.length],
-            ['Виплачено', money(mainPaid * MAIN)],
+            ['Виплачено', money(mainPaidSum)],
             ['Не виплачено', money((list.length - mainPaid) * MAIN)],
-            ['Групові: виплачено', money(groupPaid * GROUP)],
-            ['Групові: не виплачено', money((list.length - groupPaid) * GROUP)]].forEach(c => {
+            ['Групові: виплачено', money(daySum(dayList.filter(d => d.paid)))],
+            ['Групові: не виплачено', money((dayList.length - groupPaid) * GROUP)]].forEach(c => {
             const d = document.createElement('div');
             d.className = 'stat-card';
             const num = d.appendChild(document.createElement('div'));
@@ -914,31 +1043,45 @@
             lbl.textContent = c[0];
             byId('cards').appendChild(d);
         });
-        byId('error').textContent = noCrew ? '⚠️ Перевірте особовий склад (порожній або більше 4 осіб) у записах: ' + noCrew : '';
+        byId('error').textContent = noCrew ? '⚠️ Перевірте особовий склад (порожній) у записах: ' + noCrew : '';
 
-        table('persons', ['Особа', 'Збиттів', 'Нараховано', 'Виплачено', 'До виплати'],
-            Array.from(persons).sort((a, b) => b[1].count - a[1].count).map(([name, p]) =>
-                [name, p.count, money(p.count * SHARE), money(p.paid * SHARE), money((p.count - p.paid) * SHARE)]));
+        table('persons', ['Особа', 'Збиттів', 'Нараховано', 'Виплачено', 'До виплати', 'Днів', '3 000 ₴: виплачено', '3 000 ₴: до виплати', 'Разом до виплати'],
+            Array.from(persons).filter(([name]) => matches(name)).sort((a, b) => b[1].count - a[1].count).map(([name, p]) => {
+                const own = dayList.filter(d => d.name === name);
+                const paidDays = own.filter(d => d.paid).length;
+                const rest = Math.round(p.sum) - Math.round(p.paid);
+                const groupRest = (own.length - paidDays) * GROUP;
+                const link = document.createElement('a');
+                link.className = 'person';
+                link.title = 'Відкрити сторінку особи';
+                link.textContent = name;
+                link.href = '/payments?' + new URLSearchParams({ person: name, year: byId('year').value, month: byId('month').value });
+                return [link, p.count, money(Math.round(p.sum)), money(Math.round(p.paid)), money(rest),
+                    own.length, money(daySum(own.filter(d => d.paid))), money(groupRest), money(rest + groupRest)];
+            }));
         table('months', ['Місяць', 'Збиттів', 'Виплачено', 'Не виплачено', 'Групові не виплачено'],
             Array.from(months).map(([key, s]) =>
                 [key ? NAMES[+key.slice(5) - 1] + ' ' + key.slice(0, 4) : 'Без дати', s.count,
-                    money(s.paid * MAIN), money((s.count - s.paid) * MAIN), money((s.count - s.group) * GROUP)]));
+                    money(s.sum), money((s.count - s.paid) * MAIN), money(dayList.filter(d => d.month === key && !d.paid).length * GROUP)]));
         const columns = COLUMNS.filter(c => !hidden.has(c[0]));
         table('kills', ['№', ...columns.map(c => c[1])],
-            list.filter(TABS[tab][1]).map((r, i) => [i + 1, ...columns.map(c => c[2](r))]));
+            list.filter(TABS[tab][1]).filter(found).map((r, i) => [i + 1, ...columns.map(c => c[2](r))]));
         Array.from(byId('kills').tBodies[0].rows).forEach((tr, i) => {
-            const r = list.filter(TABS[tab][1])[i];
+            const r = list.filter(TABS[tab][1]).filter(found)[i];
             tr.className = fullyPaid(r) ? 'paid' : (r.paidMain || r.paidGroup ? 'partial' : '');
         });
+        const column = columns.findIndex(c => c[0] === 'paidGroup');
+        if (column >= 0) mergeDays(list.filter(TABS[tab][1]).filter(found), column + 1);
         byId('tabs').textContent = '';
         Object.entries(TABS).forEach(([key, [title, filter]]) => {
             const button = byId('tabs').appendChild(document.createElement('button'));
             button.type = 'button';
             const color = { all: 'btn-primary', paid: 'btn-success', unpaid: 'btn-danger' }[key];
             button.className = 'btn ' + color + (key === tab ? ' active' : '');
-            button.textContent = title + ' (' + list.filter(filter).length + ')';
+            button.textContent = title + ' (' + list.filter(filter).filter(found).length + ')';
             button.onclick = () => { tab = key; render(); };
         });
+        if (PERSON) statement(PERSON, list);
     }
 
     const rec = field => r => String(r.record[field] ?? '');
@@ -1001,28 +1144,47 @@
         }
         options('year', 'Усі роки', Array.from(new Set(rows.filter(r => r.date).map(r => r.date.slice(0, 4)))), v => v);
         options('month', 'Усі місяці', NAMES.map((n, i) => String(i + 1).padStart(2, '0')), v => NAMES[+v - 1]);
+        if (!paramsApplied) {
+            paramsApplied = true;
+            byId('year').value = PARAMS.get('year') || '';
+            byId('month').value = PARAMS.get('month') || '';
+        }
         render();
     }
 
     async function exportXlsx() {
         const sheet = (id, name) => ({
             name: name,
+            merges: Array.from(byId(id).rows).flatMap((tr, i) => Array.from(tr.cells)
+                .map((td, j) => [i, j, td.rowSpan]).filter(m => m[2] > 1)),
             colors: Array.from(byId(id).rows).map(tr => tr.className),
             rows: Array.from(byId(id).rows).map(tr => Array.from(tr.cells).map(td => {
+                if (td.style.display === 'none') return '';
                 const box = td.querySelector('input');
-                return box ? (box.checked ? 'Так' : 'Ні') : td.textContent;
+                if (!box) return td.textContent;
+                const note = td.rowSpan > 1 ? ' (одна виплата за день, збиттів: ' + td.rowSpan + ')' : '';
+                const info = td.querySelector('.paid-info').textContent;
+                return (box.checked ? 'Так' : 'Ні') + (info ? ' (' + info + ')' : '') + note;
             }))
         });
-        const sheets = [sheet('persons', 'По особах'), sheet('months', 'По місяцях')];
+        const sheets = PERSON ? [sheet('own', PERSON.slice(0, 31))] : [sheet('persons', 'По особах'), sheet('months', 'По місяцях')];
         // окремий аркуш для кожної вкладки, потім повертаємо відкриту
         const current = tab;
-        [['all', 'Всі збиття'], ['paid', 'Виплачені'], ['unpaid', 'Не виплачені']].forEach(([key, name]) => {
+        (PERSON ? [] : [['all', 'Всі збиття'], ['paid', 'Виплачені'], ['unpaid', 'Не виплачені']]).forEach(([key, name]) => {
             tab = key;
             render();
             sheets.push(sheet('kills', name));
         });
         tab = current;
         render();
+        if (PERSON && els.summary) {
+            // підсумок над таблицею відомості
+            const own = sheets[0], shift = els.summary.length;
+            own.rows[0] && own.colors.splice(0, 1, 'header');
+            own.colors.unshift(...els.summary.map(() => ''));
+            own.merges = own.merges.map(([row, col, span]) => [row + shift, col, span]);
+            own.rows.unshift(...els.summary.map(line => Array.from({ length: 7 }, (_, i) => line[i] || '')));
+        }
         try {
             const res = await fetch('/payments/api/export', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sheets) });
@@ -1030,7 +1192,7 @@
             const link = document.createElement('a');
             link.href = URL.createObjectURL(await res.blob());
             const period = [byId('year').value, byId('month').value].filter(Boolean).join('-');
-            link.download = 'Виплати' + (period ? '_' + period : '') + '.xlsx';
+            link.download = PERSON ? PERSON + '_виплати.xlsx' : 'Виплати' + (period ? '_' + period : '') + '.xlsx';
             link.click();
             URL.revokeObjectURL(link.href);
         } catch (e) {
@@ -1039,6 +1201,7 @@
     }
 
     byId('year').onchange = byId('month').onchange = render;
+    byId('search').oninput = render;
     // друкуємо у світлій темі, потім повертаємо темну
     let wasDark = false;
     window.addEventListener('beforeprint', () => {

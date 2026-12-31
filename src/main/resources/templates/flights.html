@@ -1070,6 +1070,17 @@
     }
     window.goToPage = goToPage;
 
+    // відкрити запис за посиланням /flights?edit=ID (зі сторінки виплат)
+    (async () => {
+        const editId = Number(new URLSearchParams(location.search).get('edit'));
+        if (!editId) return;
+        const res = await fetch('/flights/api/' + editId);
+        if (!res.ok) { showToast('Запис не знайдено', 'err'); return; }
+        const record = await res.json();
+        if (!allRecords.some(x => x.id === record.id)) allRecords.push(record);
+        openEditModal(record.id);
+    })();
+
     function renderPagination() {
         const totalPages = Math.ceil(totalElements / pageSize);
         const pag = document.getElementById('pagination');
