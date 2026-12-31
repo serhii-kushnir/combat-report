@@ -25,11 +25,16 @@ public class PayoutController {
 
     public record Row(Long id, Integer number, LocalDate date, String crew, String target,
                       String personnel, boolean paidMain, boolean paidGroup, String updatedBy,
-                      FlightRecord record) {}
+                      FlightRecord record, PayoutStatus status) {}
 
     public record Paid(boolean paidMain, boolean paidGroup) {}
 
-    public record ExportSheet(String name, List<List<String>> rows, List<String> colors) {}
+    public record ExportSheet(String name, List<List<String>> rows, List<String> colors,
+                              List<List<Integer>> merges) {}
+
+    // чинні ставки; для вже виплачених записів діє збережена сума
+    private static final int MAIN_AMOUNT = 36540;
+    private static final int GROUP_AMOUNT = 3000;
 
     private final FlightRecordRepository flights;
     private final PayoutStatusRepository statuses;
@@ -56,7 +61,7 @@ public class PayoutController {
                 .map(r -> {
                     PayoutStatus s = paid.getOrDefault(r.getId(), new PayoutStatus());
                     return new Row(r.getId(), r.getRecordNumber(), r.getFlightDate(), r.getCrew(),
-                            r.getTarget(), r.getCrewPersonnel(), s.isPaidMain(), s.isPaidGroup(), s.getUpdatedBy(), r);
+                            r.getTarget(), r.getCrewPersonnel(), s.isPaidMain(), s.isPaidGroup(), s.getUpdatedBy(), r, s);
                 })
                 .toList();
     }
@@ -65,8 +70,20 @@ public class PayoutController {
     @ResponseBody
     public ResponseEntity<Void> save(@PathVariable Long id, @RequestBody Paid paid, Principal principal) {
         if (!flights.existsById(id)) return ResponseEntity.notFound().build();
-        PayoutStatus s = new PayoutStatus();
+        PayoutStatus s = statuses.findById(id).orElseGet(PayoutStatus::new);
         s.setFlightRecordId(id);
+        String user = principal != null ? principal.getName() : null;
+        LocalDateTime now = LocalDateTime.now();
+        if (paid.paidMain() != s.isPaidMain()) {
+            s.setMainAmount(paid.paidMain() ? MAIN_AMOUNT : null);
+            s.setMainAt(paid.paidMain() ? now : null);
+            s.setMainBy(paid.paidMain() ? user : null);
+        }
+        if (paid.paidGroup() != s.isPaidGroup()) {
+            s.setGroupAmount(paid.paidGroup() ? GROUP_AMOUNT : null);
+            s.setGroupAt(paid.paidGroup() ? now : null);
+            s.setGroupBy(paid.paidGroup() ? user : null);
+        }
         s.setPaidMain(paid.paidMain());
         s.setPaidGroup(paid.paidGroup());
         s.setUpdatedBy(principal != null ? principal.getName() : null);
@@ -111,7 +128,7 @@ public class PayoutController {
                         Cell cell = row.createCell(j);
                         String value = values.get(j);
                         String color = data.colors() != null && i < data.colors().size() ? data.colors().get(i) : "";
-                        cell.setCellStyle(i == 0 ? header
+                        cell.setCellStyle(i == 0 || "header".equals(color) ? header
                                 : "paid".equals(color) ? green
                                   : "partial".equals(color) ? yellow : text);
                         if (i > 0 && value.endsWith("₴")) {
@@ -120,6 +137,13 @@ public class PayoutController {
                         } else {
                             cell.setCellValue(value);
                         }
+                    }
+                }
+                // Об'єднані комірки добової виплати: [рядок, колонка, кількість рядків]
+                if (data.merges() != null) {
+                    for (List<Integer> m : data.merges()) {
+                        sheet.addMergedRegion(new org.apache.poi.ss.util.CellRangeAddress(
+                                m.get(0), m.get(0) + m.get(2) - 1, m.get(1), m.get(1)));
                     }
                 }
                 if (!data.rows().isEmpty()) {

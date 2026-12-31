@@ -15,5 +15,12 @@ public class PayoutStatus {
     private boolean paidMain;
     private boolean paidGroup;
     private String updatedBy;
+    // сума, дата та автор фіксуються в момент позначення виплати
+    private Integer mainAmount;
+    private LocalDateTime mainAt;
+    private String mainBy;
+    private Integer groupAmount;
+    private LocalDateTime groupAt;
+    private String groupBy;
     private LocalDateTime updatedAt;
 }
